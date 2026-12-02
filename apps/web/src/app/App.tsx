@@ -8,6 +8,7 @@ import { ReplaysPage } from '../features/replays/ReplaysPage';
 import { ReplayViewerPage } from '../features/replays/ReplayViewerPage';
 import { SetupPage } from '../features/setup/SetupPage';
 import { OPPONENT_DESTINATION, TEAM_DESTINATION } from '../features/teams/editor-destination';
+import { MetagameSection } from '../features/teams/MetagameSection';
 import { OpponentsPage } from '../features/teams/OpponentsPage';
 import { TeamEditorPage } from '../features/teams/TeamEditorPage';
 import { TeamsPage } from '../features/teams/TeamsPage';
@@ -25,6 +26,7 @@ const router = createBrowserRouter([
       { path: '/rivales', element: <OpponentsPage /> },
       { path: '/rivales/nuevo', element: <TeamEditorPage destination={OPPONENT_DESTINATION} /> },
       { path: '/rivales/:id', element: <TeamEditorPage destination={OPPONENT_DESTINATION} /> },
+      { path: '/meta', element: <MetagameSection /> },
       { path: '/pc', element: <CollectionPage /> },
       { path: '/banco', element: <BenchPage /> },
       { path: '/calculadora', element: <CalculatorPage /> },

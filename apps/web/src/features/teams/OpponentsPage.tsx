@@ -1,17 +1,16 @@
 /**
- * Rivals (`/rivales`), in two sections:
- * - «Mis rivales»: saved opponents, teams for the bot with their difficulty. A new opponent
- *   can be generated at random, copied from one of your teams, imported or built from
- *   scratch; the generated and copied ones open in the editor as unsaved drafts (they must be
- *   saved to play).
- * - «Meta» (`/rivales?seccion=meta`): the ladder's metagame, read only (`MetagameSection`).
+ * Rivals (`/rivales`): saved opponents, teams for the bot with their difficulty, filtered by
+ * mode (Individuales / Dobles, product decision of 2026-12-02). A new opponent can be copied
+ * from one of your teams, imported or built from scratch; the copied ones open in the editor
+ * as unsaved drafts (they must be saved to play). The ladder's metagame has its own page
+ * (`/meta`, `MetagameSection`), out of the menu.
  */
 import type { GameMode } from '@colleja/data';
 import type { BotLevelValue, OpponentSummary, TeamSummary } from '@colleja/protocol';
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Dialog } from '../../components/Dialog';
-import { IconCopy, IconDice } from '../../components/icons';
+import { IconCopy } from '../../components/icons';
 import { PokemonIcon } from '../../components/PokemonIcon';
 import { Button, Loading, Notice, Segmented } from '../../components/ui';
 import { api } from '../../lib/api';
@@ -21,64 +20,28 @@ import { BotLevelSelect } from './components/BotLevelSelect';
 import { ImportSavedDialog } from './components/ImportSavedDialog';
 import { SavedCard } from './components/SavedCard';
 import { messageOf, SavedListLayout, useSavedList } from './components/SavedList';
-import { MetagameSection } from './MetagameSection';
 import type { EditorLocationState } from './TeamEditorPage';
-import {
-  copyName,
-  DEFAULT_OPPONENT_LEVEL,
-  DEFAULT_OPPONENT_NAME,
-  newOpponentDraft,
-  replaceMembers,
-} from './team-draft';
+import { copyName, DEFAULT_OPPONENT_LEVEL, DEFAULT_OPPONENT_NAME } from './team-draft';
 
 const NEW_OPPONENT = '/rivales/nuevo';
 
-type Section = 'mine' | 'metagame';
-
-export function OpponentsPage() {
-  const [params, setParams] = useSearchParams();
-  const section: Section = params.get('seccion') === 'meta' ? 'metagame' : 'mine';
-  const sections = (
-    <Segmented
-      label="Sección de rivales"
-      size="sm"
-      value={section}
-      onChange={(value: Section) => setParams(value === 'metagame' ? { seccion: 'meta' } : {})}
-      options={[
-        { value: 'mine', label: 'Mis rivales' },
-        { value: 'metagame', label: 'Meta' },
-      ]}
-    />
-  );
-  return section === 'metagame' ? (
-    <MetagameSection kicker={sections} />
-  ) : (
-    <SavedOpponents kicker={sections} />
-  );
+/** Mode of the list (`?modo=individuales`); doubles by default. */
+function modeOf(params: URLSearchParams): GameMode {
+  return params.get('modo') === 'individuales' ? 'singles' : 'doubles';
 }
 
-function SavedOpponents({ kicker }: { kicker: ReactNode }) {
+export function OpponentsPage() {
   const navigate = useNavigate();
   const meta = useMeta();
   const list = useSavedList(async () => (await api.listOpponents()).opponents);
-  const [generating, setGenerating] = useState<GameMode | null>(null);
+  const [params, setParams] = useSearchParams();
+  const mode = modeOf(params);
+  const shown = { ...list, items: list.items?.filter((summary) => summary.mode === mode) ?? null };
   const [copying, setCopying] = useState(false);
 
   /** Opens the editor with a team as an unsaved draft. */
   function openDraft(state: EditorLocationState) {
     navigate(NEW_OPPONENT, { state });
-  }
-
-  async function generate(mode: GameMode) {
-    setGenerating(mode);
-    try {
-      const { team } = await api.randomTeam(mode);
-      openDraft({ initial: replaceMembers(newOpponentDraft(mode, 'Rival aleatorio'), team) });
-    } catch (cause) {
-      list.setError(messageOf(cause));
-    } finally {
-      setGenerating(null);
-    }
   }
 
   const duplicate = (summary: OpponentSummary) =>
@@ -101,43 +64,32 @@ function SavedOpponents({ kicker }: { kicker: ReactNode }) {
   return (
     <SavedListLayout
       title="Rivales"
-      kicker={kicker}
+      kicker={
+        <Segmented
+          label="Modo de los rivales"
+          size="sm"
+          value={mode}
+          onChange={(value: GameMode) =>
+            setParams(value === 'singles' ? { modo: 'individuales' } : {})
+          }
+          options={[
+            { value: 'singles', label: 'Individuales' },
+            { value: 'doubles', label: 'Dobles' },
+          ]}
+        />
+      }
       newPath={NEW_OPPONENT}
       newLabel="Nuevo rival"
       listLabel="Rivales guardados"
-      empty="Aún no tienes rivales guardados."
-      list={list}
+      empty={
+        mode === 'singles' ? 'No tienes rivales de individuales.' : 'No tienes rivales de dobles.'
+      }
+      list={shown}
       actions={
-        <>
-          <span className="flex h-9 items-center rounded-sm border border-line-strong pl-3">
-            <span className="eyebrow mr-1 flex items-center gap-1.5 text-faint">
-              <IconDice size={14} />
-              Aleatorio
-            </span>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => generate('singles')}
-              disabled={generating !== null}
-              aria-label="Generar aleatorio para individuales"
-            >
-              {generating === 'singles' ? '…' : 'Individuales'}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => generate('doubles')}
-              disabled={generating !== null}
-              aria-label="Generar aleatorio para dobles"
-            >
-              {generating === 'doubles' ? '…' : 'Dobles'}
-            </Button>
-          </span>
-          <Button onClick={() => setCopying(true)}>
-            <IconCopy size={14} />
-            De mis equipos
-          </Button>
-        </>
+        <Button onClick={() => setCopying(true)}>
+          <IconCopy size={14} />
+          De mis equipos
+        </Button>
       }
       renderImport={(close) => <ImportOpponentDialog onClose={close} />}
       dialogs={
@@ -159,7 +111,7 @@ function SavedOpponents({ kicker }: { kicker: ReactNode }) {
         )
       }
     >
-      {list.items?.map((summary) => (
+      {shown.items?.map((summary) => (
         <SavedCard
           key={summary.id}
           summary={summary}

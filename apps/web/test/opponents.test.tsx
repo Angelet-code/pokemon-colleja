@@ -1,11 +1,9 @@
 // @vitest-environment happy-dom
-import type { PokemonSet } from '@colleja/core';
 import type {
   ListOpponentsResponse,
   MetaResponse,
   OpponentResponse,
   OpponentSummary,
-  RandomTeamResponse,
   TeamResponse,
 } from '@colleja/protocol';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -28,14 +26,6 @@ const META: MetaResponse = {
     { level: 2, name: 'Táctico', description: 'Simula.' },
   ],
   defaultBotLevel: 2,
-};
-
-const GARCHOMP: PokemonSet = {
-  species: 'garchomp',
-  ability: 'roughskin',
-  nature: 'jolly',
-  statPoints: { hp: 0, atk: 32, def: 0, spa: 0, spd: 0, spe: 32 },
-  moves: ['earthquake', 'dragonclaw'],
 };
 
 const SUMMARY: OpponentSummary = {
@@ -139,39 +129,31 @@ function renderOpponentRoutes(initialEntry: string) {
 }
 
 describe('opponents pages', () => {
-  it('"Generar aleatorio" opens the editor with an unsaved draft and its difficulty', async () => {
-    const random: RandomTeamResponse = { seed: 'x', team: [GARCHOMP], text: '' };
-    const fetchMock = stubServer({
+  it('lists the rivals of one mode: Dobles by default, Individuales on demand', async () => {
+    const singles: OpponentSummary = {
+      ...SUMMARY,
+      id: 'rival-2',
+      name: 'Arena rival',
+      mode: 'singles',
+    };
+    stubServer({
       'GET /api/meta': () => Response.json(META),
-      'GET /api/opponents': () => Response.json({ opponents: [] } satisfies ListOpponentsResponse),
-      'POST /api/teams/random': () => Response.json(random),
+      'GET /api/opponents': () =>
+        Response.json({ opponents: [SUMMARY, singles] } satisfies ListOpponentsResponse),
     });
-    renderOpponentRoutes('/rivales');
+    const router = renderOpponentRoutes('/rivales');
 
-    expect(await screen.findByText(/Aún no tienes rivales guardados/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Generar aleatorio para dobles' }));
+    const list = await screen.findByRole('list', { name: 'Rivales guardados' });
+    expect(within(list).getByText('Lluvia rival')).toBeTruthy();
+    expect(within(list).queryByText('Arena rival')).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Meta' })).toBeNull();
+    expect(screen.queryByText('Aleatorio')).toBeNull();
 
-    expect(await screen.findByText('Cambios sin guardar')).toBeTruthy();
-    expect(screen.getByLabelText('Nombre del rival')).toHaveProperty('value', 'Rival aleatorio');
-    const level = screen.getByRole('combobox', { name: /Dificultad/ });
-    await waitFor(() =>
-      expect(within(level).getByRole('option', { name: /Táctico/ })).toBeTruthy(),
-    );
-    expect(level).toHaveProperty('value', '2');
-    expect(useTeamEditor.getState().draft).toMatchObject({ mode: 'doubles', members: [GARCHOMP] });
-    expect(bodyOf(fetchMock.mock.calls.find(([url]) => url === '/api/teams/random')?.[1])).toEqual({
-      mode: 'doubles',
-    });
-    // Nothing was saved.
-    expect(
-      fetchMock.mock.calls.some(
-        ([, init]) => init?.method === 'POST' && init.body?.toString().includes('opponent'),
-      ),
-    ).toBe(false);
-
-    // Changing the difficulty is an edit like any other.
-    fireEvent.change(level, { target: { value: '1' } });
-    expect(useTeamEditor.getState().draft.botLevel).toBe(1);
+    fireEvent.click(screen.getByRole('radio', { name: 'Individuales' }));
+    await waitFor(() => expect(router.state.location.search).toBe('?modo=individuales'));
+    const again = await screen.findByRole('list', { name: 'Rivales guardados' });
+    expect(within(again).getByText('Arena rival')).toBeTruthy();
+    expect(within(again).queryByText('Lluvia rival')).toBeNull();
   });
 
   it('lists the opponents with their difficulty and deletes one only after confirming', async () => {

@@ -2,19 +2,19 @@
 
 Cómo crear rivales para el bot (un equipo más su dificultad), guardarlos y practicar contra ellos. Las decisiones de arquitectura están en [ADR-0007](../adr/0007-rivales-guardados.md). El editor es el del [teambuilder](teambuilder.md).
 
-La página tiene dos secciones: **Mis rivales** (esta guía) y **[Meta](#meta)**, los equipos del ladder, de solo lectura ([ADR-0022](../adr/0022-meta-del-ladder-como-rivales.md)).
+La página **Rivales** es la lista de tus rivales guardados. El **[meta](#meta)** (los equipos del ladder, de solo lectura, [ADR-0022](../adr/0022-meta-del-ladder-como-rivales.md)) tiene su propia página, `/meta`, fuera del menú: se llega desde el inicio y el banco. El top 15 de torneos ([ADR-0029](../adr/0029-top-de-torneos-como-meta-de-dobles.md)) está copiado en tus rivales como «N.º 1 · …»… «N.º 15 · …», con su peso y su ejemplo real en las notas.
 
 ## Uso
 
 Con `npm run dev`, entra en **Rivales** (cabecera) o en http://127.0.0.1:5173/rivales.
 
-- **Nuevo rival**, de cuatro maneras:
-  - **Aleatorio** (individuales o dobles): un equipo legal de los sets estándar (`teamgen`, como mucho dos megapiedras).
+- **Individuales / Dobles** (arriba): la lista enseña los rivales de ese modo (su modo preferido; por defecto, dobles; `?modo=individuales`). Sin opción de aleatorio en esta página (decisión del 2026-12-02): el rival aleatorio se elige en el inicio.
+- **Nuevo rival**, de tres maneras:
   - **De mis equipos**: copia uno de tus equipos guardados. Tu equipo no cambia.
   - **Importar**: texto de Showdown, con nombre, modo y dificultad.
   - **Nuevo rival**: el editor vacío.
 
-  El aleatorio y la copia se abren en el editor **sin guardar**: hay que guardarlos para poder usarlos (el aviso de cambios sin guardar te lo recuerda).
+  La copia se abre en el editor **sin guardar**: hay que guardarlos para poder usarlos (el aviso de cambios sin guardar te lo recuerda).
 - **Editor** (`/rivales/nuevo` o `/rivales/<id>`): el mismo del teambuilder, con el selector de **dificultad** en la cabecera.
 - **Lista**: cada rival con sus iconos, el modo preferido, la dificultad, la fecha y si es legal. Acciones: **Usar como rival**, **Editar**, **Duplicar** y **Borrar** (pide confirmación).
 - **Inicio**: en "Equipo rival", elige **Aleatorio**, **Guardado**, **Meta** o **Pegado**. Al elegir un rival guardado se aplica su dificultad, que aún puedes cambiar; si la cambias, el inicio te recuerda la guardada ("Usar esa"). Un rival legal vale para individuales y dobles.
@@ -66,7 +66,7 @@ Errores: 400 con `details` en español y 404 (`Ese rival no existe.`). En `battl
 
 ## Meta
 
-`/rivales?seccion=meta`: los equipos del meta del ladder de Showdown, **de solo lectura**, cada uno con su **peso**: la parte del meta de su modo que representa. Sirven para practicar contra lo que se juega y para el [banco «Contra el meta»](banco.md#contra-el-meta).
+`/meta` (enlace «Actualizarlo» del inicio y del banco): los equipos del meta del ladder de Showdown, **de solo lectura**, cada uno con su **peso**: la parte del meta de su modo que representa. Sirven para practicar contra lo que se juega y para el [banco «Contra el meta»](banco.md#contra-el-meta).
 
 - **De dónde salen**:
   - Los **sets**, de las estadísticas mensuales de Smogon con **corte 1760**: lo más usado que es legal en Champions.
@@ -103,7 +103,7 @@ Las instantáneas se guardan en `storage/metagame/<mes>-<corte>.json`, una por m
 | `@colleja/metagame` (solo Node) | `smogon.ts` (estadísticas), `replay-fetch.ts` y `replay-store.ts` (replays y su vista previa), `sets.ts` (`UsageIndex`, `buildSet`), `priors.ts` (`buildSetPriors`: los sets que se juegan con su peso), `teams.ts` (`clusterTeams`, `teammateTeams`, `buildTeam`), `tournaments.ts` (`TOURNAMENT_TEAMS`: el top de torneos), `naming.ts`, `snapshot.ts` (`buildSnapshot`, puro y determinista), `store.ts` (`FileMetagameStore`, el único que escribe `storage/metagame/`) y `update.ts` (`updateMetagame`) |
 | `@colleja/protocol` (`metagame.ts`) | `MetagameSnapshotSchema`, `MetagameTeamSchema` y las respuestas. `battle.ts`: `opponent: { kind: 'metagame', snapshotId, teamId }` |
 | `apps/server` | `metagame/metagame-manager.ts` (actualización en segundo plano, una a la vez; último mes cacheado) y `routes/metagame.ts` |
-| `apps/web` | `features/teams/MetagameSection.tsx`, las secciones de `OpponentsPage` y el rival «Meta» del inicio |
+| `apps/web` | `features/teams/MetagameSection.tsx`, la página `/meta` y el rival «Meta» del inicio |
 | `tools/metagame` | `npm run meta:update` |
 
 | Petición | Respuesta |
@@ -121,8 +121,8 @@ Las instantáneas se guardan en `storage/metagame/<mes>-<corte>.json`, una por m
 | `packages/protocol/test/protocol.test.ts` | Ida y vuelta del rival y sus cuerpos; `opponent: { kind: 'saved' }` sin id o con un id inseguro se rechaza |
 | `apps/server/test/opponents.test.ts` | `FileOpponentRepository` (fichero legible, otro tipo de fichero se ignora), CRUD por HTTP (400, 404, problemas, importar), persistencia tras reiniciar y `battle:start` contra un rival guardado en los dos modos (el bot lleva exactamente ese equipo y ese nivel), con error si no existe o es ilegal |
 | `apps/server/test/teams.test.ts` | Los mismos tests de equipos de la fase 6, ahora sobre el repositorio genérico |
-| `apps/web/test/opponents.test.tsx` | El store guarda en la API de cada destino, "Generar aleatorio" abre un borrador sin guardar con su dificultad, la lista (borrar con confirmación), "Usar como rival" y el inicio con un rival guardado (aplica su dificultad y se puede cambiar) |
+| `apps/web/test/opponents.test.tsx` | El store guarda en la API de cada destino, el filtro Individuales / Dobles (sin «Meta» ni «Aleatorio»), la lista (borrar con confirmación), "Usar como rival" y el inicio con un rival guardado (aplica su dificultad y se puede cambiar) |
 | `packages/metagame/test/metagame.test.ts` | Estadísticas e índices, nombres de la vista previa, sets (Megas, Item Clause, límites de Stat Points), arquetipos independientes del orden, instantánea determinista con equipos legales y pesos que suman 1, y la actualización sin red (Smogon falso y replays en una carpeta temporal) |
 | `apps/server/test/metagame.test.ts` | Lista y equipo, sin `PUT` ni `DELETE`, copiar a mis rivales, una actualización a la vez y sus errores, el aviso de mes nuevo, combatir contra un equipo del meta y el banco pesado |
-| `apps/web/test/metagame.test.tsx` | La sección Meta (pesos, solo lectura, copiar, usar como rival, actualizar) y el rival «Meta» del inicio |
+| `apps/web/test/metagame.test.tsx` | La página `/meta` (pesos, solo lectura, copiar, usar como rival, actualizar) y el rival «Meta» del inicio |
 | `tools/e2e/specs/metagame.spec.ts` | Una instantánea en la carpeta temporal, la lista y copiar un equipo a mis rivales |

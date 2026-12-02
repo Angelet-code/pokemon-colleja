@@ -1,5 +1,5 @@
 /**
- * «Meta» in the rivals page: the teams of the ladder's metagame (read only), each with its
+ * The metagame page (`/meta`, out of the menu; linked from the start page and the bench): the teams of the ladder's metagame (read only), each with its
  * share. They can be used as the rival or copied to «Mis rivales» to edit them. «Actualizar
  * meta» builds the newest month in the server (it takes a while: the page follows its state).
  */
@@ -60,7 +60,7 @@ function sourceChip(source: MetagameSource): { label: string; title: string } {
   };
 }
 
-export function MetagameSection({ kicker }: { kicker: ReactNode }) {
+export function MetagameSection({ kicker }: { kicker?: ReactNode }) {
   const navigate = useNavigate();
   const [data, setData] = useState<MetagameResponse | null>(null);
   const [latest, setLatest] = useState<LatestMetagameResponse | null>(null);

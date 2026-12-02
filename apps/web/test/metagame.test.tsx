@@ -10,8 +10,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SetupPage } from '../src/features/setup/SetupPage';
 import { DEFAULT_FORM, toStartMessage, useSetup } from '../src/features/setup/setup-store';
-import { monthName, percent } from '../src/features/teams/MetagameSection';
-import { OpponentsPage } from '../src/features/teams/OpponentsPage';
+import { MetagameSection, monthName, percent } from '../src/features/teams/MetagameSection';
 import { DEFAULT_OPPONENT_LEVEL } from '../src/features/teams/team-draft';
 
 const META: MetaResponse = {
@@ -79,10 +78,10 @@ function renderRivals() {
   const router = createMemoryRouter(
     [
       { path: '/', element: <p>Inicio</p> },
-      { path: '/rivales', element: <OpponentsPage /> },
+      { path: '/meta', element: <MetagameSection /> },
       { path: '/rivales/:id', element: <p>Editor</p> },
     ],
-    { initialEntries: ['/rivales?seccion=meta'] },
+    { initialEntries: ['/meta'] },
   );
   render(<RouterProvider router={router} />);
   return router;
@@ -143,7 +142,7 @@ describe('metagame section', () => {
     const copy = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/copy'));
     expect(JSON.parse(String(copy?.[1]?.body))).toEqual({ botLevel: DEFAULT_OPPONENT_LEVEL });
 
-    await router.navigate('/rivales?seccion=meta');
+    await router.navigate('/meta');
     const again = await screen.findByRole('list', { name: 'Meta de dobles' });
     fireEvent.click(
       within(within(again).getAllByRole('listitem')[0] as HTMLElement).getByRole('button', {

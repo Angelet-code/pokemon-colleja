@@ -343,7 +343,7 @@ export function SetupPage() {
               empty={
                 <>
                   Sin meta de este modo.{' '}
-                  <Link to="/rivales?seccion=meta" className="text-accent-fg hover:underline">
+                  <Link to="/meta" className="text-accent-fg hover:underline">
                     Actualizarlo
                   </Link>
                 </>

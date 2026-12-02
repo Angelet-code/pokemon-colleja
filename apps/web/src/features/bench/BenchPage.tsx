@@ -449,7 +449,7 @@ function BenchFormFields({
           {metagameTeams.length === 0 ? (
             <p className="text-sm text-muted">
               {metagame ? 'El meta no tiene equipos de este modo.' : 'Aún no hay meta.'}{' '}
-              <Link to="/rivales?seccion=meta" className="text-accent-fg hover:underline">
+              <Link to="/meta" className="text-accent-fg hover:underline">
                 Actualizarlo
               </Link>
             </p>
