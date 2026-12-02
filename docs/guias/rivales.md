@@ -70,7 +70,7 @@ Errores: 400 con `details` en español y 404 (`Ese rival no existe.`). En `battl
 
 - **De dónde salen**:
   - Los **sets**, de las estadísticas mensuales de Smogon con **corte 1760**: lo más usado que es legal en Champions.
-  - Los **equipos de dobles**, de replays públicos (rating ≥ 1500): equipos reales de seis agrupados por arquetipo (4 especies en común), con el peso de su grupo.
+  - Los **equipos de dobles**: el **top 20 de torneos** de Champions ([ADR-0029](../adr/0029-top-de-torneos-como-meta-de-dobles.md)). Son los arquetipos con más equipos según el «team usage» de Pikalytics (equipos de Limitless con los mismos seis y las mismas Megas; los que comparten 5 de 6 cuentan como uno). Cada uno pesa lo que su número de equipos y lleva un ejemplo real (jugador y torneo) cuando lo hay. Solo las especies salen de la lista: los sets, de Smogon. Con `--from-replays`, como antes: replays públicos (rating ≥ 1500) agrupados por arquetipo (4 especies en común), con el peso de su grupo.
   - En **individuales** no hay replays con rating alto: cada equipo crece desde una especie muy usada con sus compañeros más probables, y su peso (el uso de esa especie) es aproximado.
 
   Todo equipo pasa por el validador.
@@ -80,19 +80,27 @@ Errores: 400 con `details` en español y 404 (`Ese rival no existe.`). En `battl
   - **Copiar a mis rivales**: crea un rival guardado editable con la dificultad por defecto y abre el editor.
 
   No se pueden editar ni borrar.
-- **Actualizar meta** (o `npm run meta:update`): descarga las estadísticas del último mes y unos 300 replays nuevos de dobles (≈ 1 por segundo, unos 5 minutos) y guarda la instantánea nueva. La página sigue lo que hace. Si Smogon ya tiene un mes más nuevo, lo avisa (lo consulta como mucho una vez al día). Nunca se actualiza sola al arrancar.
+- **Actualizar meta** (o `npm run meta:update`): descarga las estadísticas del último mes (unos segundos) y guarda la instantánea nueva. Si Smogon aún no tiene estadísticas de la regulación vigente (las primeras semanas de una nueva), usa las de la regulación del top de torneos (`TOURNAMENT_STATS_FORMATS`). Con `--from-replays` descarga además unos 300 replays nuevos de dobles (≈ 1 por segundo, unos 5 minutos). La página sigue lo que hace. Si Smogon ya tiene un mes más nuevo, lo avisa (lo consulta como mucho una vez al día). Nunca se actualiza sola al arrancar.
 
 ```bash
 npm run meta:update                                  # el último mes, 300 replays nuevos
 npm run meta:update -- --month 2026-09 --replays 0   # un mes concreto, solo con los replays guardados
+npm run meta:update -- --from-replays               # equipos de dobles de replays, no del top de torneos
 npm run meta:update -- --help                        # --cutoff, --teams, --min-rating
 ```
+
+**Renovar el top de torneos** (nueva regulación o resultados nuevos), en `packages/metagame/src/tournaments.ts`:
+
+1. Del «team usage» de Pikalytics (`pikalytics.com/team-usage`), junta los equipos que comparten 5 de 6 especies (suma sus recuentos) y quédate con los 20 de más equipos.
+2. Pon en `TOURNAMENT_TEAMS` sus especies (ids de `@colleja/data`, las Megas como Megas), su número de equipos y un ejemplo real con esos seis (top 8 de los Regionales en Limitless, o si no un torneo online).
+3. Cambia `TOURNAMENT_REGULATION` y `TOURNAMENT_STATS_FORMATS` a esa regulación.
+4. `npm run check` (el test exige 20 equipos, ordenados y sin dos que compartan 5 especies) y `npm run meta:update`.
 
 Las instantáneas se guardan en `storage/metagame/<mes>-<corte>.json`, una por mes y corte, y se conservan las viejas para el historial del banco. Los replays van a `datasets/ladder/` (los mismos que usa `npm run ladder:*`). Si falla con `SEC_E_UNTRUSTED_ROOT`, es la VPN.
 
 | Pieza | Qué hace |
 |---|---|
-| `@colleja/metagame` (solo Node) | `smogon.ts` (estadísticas), `replay-fetch.ts` y `replay-store.ts` (replays y su vista previa), `sets.ts` (`UsageIndex`, `buildSet`), `priors.ts` (`buildSetPriors`: los sets que se juegan con su peso), `teams.ts` (`clusterTeams`, `teammateTeams`, `buildTeam`), `naming.ts`, `snapshot.ts` (`buildSnapshot`, puro y determinista), `store.ts` (`FileMetagameStore`, el único que escribe `storage/metagame/`) y `update.ts` (`updateMetagame`) |
+| `@colleja/metagame` (solo Node) | `smogon.ts` (estadísticas), `replay-fetch.ts` y `replay-store.ts` (replays y su vista previa), `sets.ts` (`UsageIndex`, `buildSet`), `priors.ts` (`buildSetPriors`: los sets que se juegan con su peso), `teams.ts` (`clusterTeams`, `teammateTeams`, `buildTeam`), `tournaments.ts` (`TOURNAMENT_TEAMS`: el top de torneos), `naming.ts`, `snapshot.ts` (`buildSnapshot`, puro y determinista), `store.ts` (`FileMetagameStore`, el único que escribe `storage/metagame/`) y `update.ts` (`updateMetagame`) |
 | `@colleja/protocol` (`metagame.ts`) | `MetagameSnapshotSchema`, `MetagameTeamSchema` y las respuestas. `battle.ts`: `opponent: { kind: 'metagame', snapshotId, teamId }` |
 | `apps/server` | `metagame/metagame-manager.ts` (actualización en segundo plano, una a la vez; último mes cacheado) y `routes/metagame.ts` |
 | `apps/web` | `features/teams/MetagameSection.tsx`, las secciones de `OpponentsPage` y el rival «Meta» del inicio |

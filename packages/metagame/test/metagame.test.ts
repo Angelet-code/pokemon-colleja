@@ -19,6 +19,9 @@ import {
   previewSpecies,
   previewTeams,
   type SmogonClient,
+  TOURNAMENT_STATS_FORMATS,
+  TOURNAMENT_TEAMS,
+  type TournamentArchetype,
   UsageIndex,
   updateMetagame,
 } from '../src/index';
@@ -271,6 +274,7 @@ describe('store and update', () => {
       smogon: fakeSmogon(['2026-08', '2026-09']),
       datasetsDir: datasets,
       replays: 0,
+      tournaments: [],
       teams: 4,
       now: () => new Date('2026-10-12T00:00:00Z'),
       onStep: (step) => steps.push(step),
@@ -289,6 +293,7 @@ describe('store and update', () => {
       smogon: fakeSmogon(['2026-09']),
       datasetsDir: tempDir('datasets'),
       replays: 5,
+      tournaments: [],
       teams: 2,
       intervalMs: 0,
       sleep: async () => {},
@@ -309,5 +314,100 @@ describe('store and update', () => {
         replays: 0,
       }),
     ).rejects.toThrow(/Smogon aún no tiene/);
+  });
+});
+
+describe('tournament teams', () => {
+  const base = (id: string) => {
+    const species = getSpecies(id);
+    return species?.kind === 'mega' ? (species.changesFrom ?? id) : id;
+  };
+
+  it('lists 20 different legal-looking teams, most played first', () => {
+    expect(TOURNAMENT_TEAMS).toHaveLength(20);
+    const counts = TOURNAMENT_TEAMS.map((team) => team.teams);
+    expect(counts).toEqual([...counts].sort((a, b) => b - a));
+    for (const [index, team] of TOURNAMENT_TEAMS.entries()) {
+      expect(team.species).toHaveLength(6);
+      for (const id of team.species) expect(getSpecies(id), id).toBeDefined();
+      const nums = new Set(team.species.map((id) => getSpecies(id)?.num));
+      expect(nums.size, team.species.join()).toBe(6);
+      const megaCount = team.species.filter((id) => getSpecies(id)?.kind === 'mega').length;
+      expect(megaCount).toBeLessThanOrEqual(2);
+      // Variety: no two archetypes share five of six species.
+      const bases = team.species.map(base);
+      for (const other of TOURNAMENT_TEAMS.slice(0, index)) {
+        const shared = other.species.map(base).filter((id) => bases.includes(id)).length;
+        expect(shared, `${team.species.join()} / ${other.species.join()}`).toBeLessThan(5);
+      }
+    }
+  });
+
+  it('become the doubles teams of the snapshot, weighted by their tournament teams', () => {
+    const list: TournamentArchetype[] = [
+      {
+        species: ['floetteeternal', 'incineroar', 'rillaboom', 'sneasler', 'garchomp', 'gholdengo'],
+        teams: 30,
+        example: 'Alguien, 1.º en un Regional',
+      },
+      {
+        species: ['archaludon', 'pelipper', 'golisopod', 'grimmsnarl', 'swampert', 'farigiraf'],
+        teams: 10,
+      },
+    ];
+    const snapshot = buildSnapshot(
+      [{ mode: 'doubles', stats: doubles, samples: samples(), tournaments: list }],
+      { month: '2026-09', cutoff: 1760, createdAt: 'x', minSamples: 20 },
+    );
+    expect(snapshot.sources[0]).toMatchObject({ teamsFrom: 'tournaments', samples: 40 });
+    const [first, second] = snapshot.teams;
+    expect(snapshot.teams).toHaveLength(2);
+    expect(first?.weight).toBeCloseTo(0.75, 9);
+    expect(first?.example).toBe('Alguien, 1.º en un Regional');
+    expect(second?.example).toBeUndefined();
+    expect(second?.members.map((set) => set.species)).toEqual(list[1]?.species);
+    for (const team of snapshot.teams) expect(teamProblems(team.members, 'doubles')).toEqual([]);
+  });
+
+  it('are what the update uses for doubles by default, without replays', async () => {
+    const formats: string[] = [];
+    const snapshot = await updateMetagame(new FileMetagameStore(tempDir('metagame')), {
+      smogon: {
+        latestMonth: async () => '2026-09',
+        chaos: async (_month, format) => {
+          formats.push(format);
+          return format.includes('vgc') ? doubles : singles;
+        },
+      },
+      datasetsDir: tempDir('datasets'),
+      fetch: async () => {
+        throw new Error('no network in the tests');
+      },
+    });
+    const source = snapshot.sources.find((entry) => entry.mode === 'doubles');
+    expect(source?.teamsFrom).toBe('tournaments');
+    // The trimmed stats lack some species: those teams are skipped and counted.
+    const teams = snapshot.teams.filter((team) => team.mode === 'doubles');
+    expect(teams.length + (source?.discarded ?? 0)).toBe(TOURNAMENT_TEAMS.length);
+    expect(teams.length).toBeGreaterThan(0);
+    expect(formats).toHaveLength(2);
+  });
+
+  it('take the sets of their regulation while Smogon has none of the current one', async () => {
+    const formats: string[] = [];
+    const steps: string[] = [];
+    await updateMetagame(new FileMetagameStore(tempDir('metagame')), {
+      smogon: {
+        latestMonth: async (format) =>
+          format === TOURNAMENT_STATS_FORMATS.doubles ? '2026-11' : null,
+        chaos: async (_month, format) => {
+          formats.push(format);
+          return format.includes('vgc') ? doubles : singles;
+        },
+      },
+      datasetsDir: tempDir('datasets'),
+      onStep: (step) => steps.push(step),
+    });
+    expect(formats).toEqual([TOURNAMENT_STATS_FORMATS.doubles, TOURNAMENT_STATS_FORMATS.singles]);
   });
 });

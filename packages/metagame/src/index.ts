@@ -13,4 +13,5 @@ export * from './smogon';
 export * from './snapshot';
 export * from './store';
 export * from './teams';
+export * from './tournaments';
 export * from './update';

@@ -17,6 +17,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Cambiado
 
+- **Meta de dobles: el top 20 de torneos** ([ADR-0029](docs/adr/0029-top-de-torneos-como-meta-de-dobles.md)). Los equipos de dobles de «Meta» ya no salen de replays (repetían Milotic y Salamence una y otra vez), sino de los 20 arquetipos con más equipos en torneos de Champions de la Regulación M-C, legales en M-D (Pikalytics y Limitless, 2026-12-02; los que comparten 5 de 6 especies cuentan como uno). Cada equipo pesa lo que su número de equipos y enseña un ejemplo real bajo el nombre (jugador y torneo; p. ej. «Eric Rios, 1.º en el Regional de Fráncfort»). Los sets siguen saliendo de Smogon a 1760; si aún no hay estadísticas de la regulación vigente, se usan las de M-C. «Actualizar meta» tarda segundos (no descarga replays); `npm run meta:update -- --from-replays` vuelve a lo de antes. Decisión de producto del 2026-12-02 ([guía](docs/guias/rivales.md#meta)).
+
 - **Calculadora rediseñada** (por partes, con el visto bueno del usuario):
   - **Clima y campo** con botones de icono y nombre en lugar de desplegables (`IconChoice`, `ToneIcon` de `components/ui.tsx`): cada uno en el color del tipo que potencia, oscurecido en el tema claro para que se lea; un clic lo pone y otro lo quita. Los campos se llaman por su forma corta (Eléctrico, Hierba…).
   - **Estado** en el desplegable propio con **iconos rellenos** de color (`solidIcon` de `components/icons.tsx`), también en la caja cerrada (`ComboOption.icon` y `clearIcon` de `Combobox`).

@@ -42,6 +42,12 @@ export const percent = (share: number) =>
 /** Where the teams of a mode came from, in a few words (the details in its `title`). */
 function sourceChip(source: MetagameSource): { label: string; title: string } {
   const battles = source.battles.toLocaleString('es-ES');
+  if (source.teamsFrom === 'tournaments') {
+    return {
+      label: `${MODE_LABEL[source.mode]} · top de torneos`,
+      title: `Los arquetipos más jugados en torneos de Champions (${source.samples.toLocaleString('es-ES')} equipos), con su peso. Sets de ${battles} combates de Smogon.`,
+    };
+  }
   if (source.teamsFrom === 'replays') {
     return {
       label: `${MODE_LABEL[source.mode]} · ${source.samples.toLocaleString('es-ES')} equipos`,
@@ -227,13 +233,16 @@ function MetagameCard({
           />
         </span>
       </div>
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="display truncate text-xl">{team.name}</span>
-        {!team.valid && (
-          <Chip tone="bad" title={team.problems.join('\n')}>
-            No legal
-          </Chip>
-        )}
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="display truncate text-xl">{team.name}</span>
+          {!team.valid && (
+            <Chip tone="bad" title={team.problems.join('\n')}>
+              No legal
+            </Chip>
+          )}
+        </div>
+        {team.example && <span className="truncate text-sm text-muted">{team.example}</span>}
       </div>
       <div className="flex min-h-10 gap-0.5" aria-hidden="true">
         {team.species.map((species, index) => (

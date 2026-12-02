@@ -27,6 +27,8 @@ export const MetagameTeamSchema = z.object({
   archetype: z.string().max(60),
   /** Share of its mode's metagame (the weights of a mode add up to 1). */
   weight: z.number().min(0).max(1),
+  /** A real result with this team, in Spanish (`Eric Rios, 1.º en el Regional de Fráncfort`). */
+  example: z.string().max(200).optional(),
   members: z.array(PokemonSetSchema).length(6),
 });
 
@@ -41,9 +43,11 @@ export const MetagameSourceSchema = z.object({
    * - `replays`: archetypes of real teams of six seen in public replays (with their frequency).
    * - `teammates`: teams grown from the most used species and their usual partners (Smogon
    *   only gives partners in pairs), when there are not enough replays.
+   * - `tournaments`: the archetypes most played in tournaments (a curated list with their
+   *   number of teams, `@colleja/metagame` `TOURNAMENT_TEAMS`).
    */
-  teamsFrom: z.enum(['replays', 'teammates']),
-  /** Teams of six sampled from replays (0 with `teammates`). */
+  teamsFrom: z.enum(['replays', 'teammates', 'tournaments']),
+  /** Teams of six behind the list: from replays or in tournaments (0 with `teammates`). */
   samples: z.number().int().min(0),
   /** Share of the samples that the chosen archetypes cover (1 with `teammates`). */
   coverage: z.number().min(0).max(1),
@@ -115,6 +119,7 @@ export interface MetagameTeamSummary extends TeamSummary {
   snapshotId: string;
   archetype: string;
   weight: number;
+  example?: string;
 }
 
 /** State of the update (one at a time). */

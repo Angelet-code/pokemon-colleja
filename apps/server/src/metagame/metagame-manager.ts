@@ -81,6 +81,7 @@ export class MetagameManager {
         updatedAt: snapshot.createdAt,
         archetype: team.archetype,
         weight: team.weight,
+        ...(team.example ? { example: team.example } : {}),
       };
     });
     this.summaryCache = { key, teams };

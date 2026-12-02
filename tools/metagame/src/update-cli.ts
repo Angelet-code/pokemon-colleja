@@ -1,6 +1,7 @@
 /**
  * Updates the metagame snapshot (`storage/metagame/<mes>-<corte>.json`): Smogon's usage stats
- * of the newest month (or `--month`) and a top-up of the newest doubles replays.
+ * of the newest month (or `--month`) for the sets; the doubles teams are the archetypes most
+ * played in tournaments (`TOURNAMENT_TEAMS`), or with `--from-replays` those of replays.
  *
  *   npm run meta:update
  *   npm run meta:update -- --month 2026-09 --cutoff 1760 --teams 24 --replays 0
@@ -21,8 +22,9 @@ const USAGE = `Uso: npm run meta:update -- [opciones]
   --month <AAAA-MM>      Mes de las estadísticas. Por defecto: el último publicado
   --cutoff <N>           Corte de rating (${RATING_CUTOFFS.join(', ')}). Por defecto: ${DEFAULT_RATING_CUTOFF}
   --teams <N>            Equipos por modo. Por defecto: ${DEFAULT_TEAMS}
-  --replays <N>          Replays nuevos de dobles a descargar antes. Por defecto: ${DEFAULT_REPLAY_TOP_UP} (0: solo los guardados)
-  --min-rating <N>       Rating mínimo de los replays. Por defecto: ${DEFAULT_MIN_REPLAY_RATING}
+  --from-replays         Equipos de dobles de replays en lugar del top de torneos
+  --replays <N>          Con --from-replays: replays nuevos a descargar antes. Por defecto: ${DEFAULT_REPLAY_TOP_UP} (0: solo los guardados)
+  --min-rating <N>       Con --from-replays: rating mínimo de los replays. Por defecto: ${DEFAULT_MIN_REPLAY_RATING}
   -h, --help             Esta ayuda`;
 
 const { values } = parseArgs({
@@ -32,6 +34,7 @@ const { values } = parseArgs({
     teams: { type: 'string', default: String(DEFAULT_TEAMS) },
     replays: { type: 'string', default: String(DEFAULT_REPLAY_TOP_UP) },
     'min-rating': { type: 'string', default: String(DEFAULT_MIN_REPLAY_RATING) },
+    'from-replays': { type: 'boolean', default: false },
     help: { type: 'boolean', short: 'h', default: false },
   },
 });
@@ -65,6 +68,7 @@ try {
     teams,
     replays,
     minReplayRating,
+    ...(values['from-replays'] ? { tournaments: [] } : {}),
     onStep: (step) => {
       if (process.stdout.isTTY) process.stdout.write(`\r\x1b[K${step}`);
       else console.log(step);
@@ -74,9 +78,11 @@ try {
   console.log(`\nMeta ${snapshot.id} en ${METAGAME_DIR}`);
   for (const source of snapshot.sources) {
     const from =
-      source.teamsFrom === 'replays'
-        ? `${source.samples} equipos de replays (cubre el ${Math.round(source.coverage * 100)} %)`
-        : 'equipos crecidos por compañeros (sin replays suficientes)';
+      source.teamsFrom === 'tournaments'
+        ? `top ${snapshot.teams.filter((team) => team.mode === source.mode).length} de torneos (${source.samples} equipos)`
+        : source.teamsFrom === 'replays'
+          ? `${source.samples} equipos de replays (cubre el ${Math.round(source.coverage * 100)} %)`
+          : 'equipos crecidos por compañeros (sin replays suficientes)';
     console.log(
       `  ${source.mode === 'doubles' ? 'Dobles' : 'Individuales'}: ${source.battles.toLocaleString('es')} combates de Smogon · ${from} · ${source.discarded} descartados`,
     );

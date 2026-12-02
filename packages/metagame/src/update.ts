@@ -1,6 +1,7 @@
 /**
- * Updates the metagame: the usage stats of a month (the newest by default) for both modes, a
- * top-up of the newest doubles replays, the snapshot, and saving it. Used by
+ * Updates the metagame: the usage stats of a month (the newest by default) for both modes, the
+ * doubles teams (the tournament archetypes, or replays topped up with the newest), the
+ * snapshot, and saving it. Used by
  * `npm run metagame:update` and by the server's «Actualizar meta» button.
  */
 import { type GameMode, getFormat } from '@colleja/data';
@@ -22,6 +23,12 @@ import {
 import { type SmogonClient, smogonClient } from './smogon';
 import { buildSnapshot, type ModeInput } from './snapshot';
 import type { FileMetagameStore } from './store';
+import {
+  TOURNAMENT_REGULATION,
+  TOURNAMENT_STATS_FORMATS,
+  TOURNAMENT_TEAMS,
+  type TournamentArchetype,
+} from './tournaments';
 
 export const MODES: readonly GameMode[] = ['doubles', 'singles'];
 /** Rating of the replays whose teams count (the high-rated ones are rarely saved). */
@@ -38,7 +45,12 @@ export interface UpdateOptions {
   month?: string;
   cutoff?: number;
   teams?: number;
-  /** Newest doubles replays to download first (0: use only those stored). */
+  /**
+   * The doubles teams (default: `TOURNAMENT_TEAMS`, the archetypes most played in tournaments).
+   * Empty: archetypes of the stored and downloaded replays, as before 2026-12.
+   */
+  tournaments?: readonly TournamentArchetype[];
+  /** Newest doubles replays to download first (0: use only those stored); without tournaments. */
   replays?: number;
   minReplayRating?: number;
   maxSamples?: number;
@@ -62,21 +74,22 @@ export async function updateMetagame(
   const smogon = options.smogon ?? smogonClient();
   const step = options.onStep ?? (() => {});
   const now = options.now ?? (() => new Date());
+  const tournaments = options.tournaments ?? TOURNAMENT_TEAMS;
   try {
-    let month = options.month;
-    if (!month) {
-      step('Buscando el último mes de estadísticas de Smogon…');
-      month = (await smogon.latestMonth(getFormat('doubles').showdownId, cutoff)) ?? undefined;
-      if (!month) throw new Error('Smogon aún no tiene estadísticas de Champions con ese corte.');
-    }
+    step('Buscando el último mes de estadísticas de Smogon…');
+    const formats = await statsFormats(smogon, cutoff, tournaments.length > 0, step);
+    const month = options.month ?? formats.month;
+    if (!month) throw new Error('Smogon aún no tiene estadísticas de Champions con ese corte.');
 
     const inputs: ModeInput[] = [];
     for (const mode of MODES) {
-      const format = getFormat(mode).showdownId;
       step(`Descargando las estadísticas de ${modeName(mode)} (${month}, ${cutoff})…`);
-      const stats = await smogon.chaos(month, format, cutoff);
-      const samples = await replaySamples(mode, options, step, now);
-      inputs.push({ mode, stats, samples });
+      const stats = await smogon.chaos(month, formats[mode], cutoff);
+      if (mode === 'doubles' && tournaments.length > 0) {
+        inputs.push({ mode, stats, samples: [], tournaments });
+      } else {
+        inputs.push({ mode, stats, samples: await replaySamples(mode, options, step, now) });
+      }
     }
 
     step('Montando los equipos del meta…');
@@ -92,6 +105,32 @@ export async function updateMetagame(
   } catch (error) {
     throw new Error(updateErrorMessage(error));
   }
+}
+
+/**
+ * The Showdown formats whose stats give the sets, and their newest month: the current
+ * regulation's; if Smogon has none yet (a new regulation) and the tournament list is used,
+ * those of the regulation the list was made for.
+ */
+async function statsFormats(
+  smogon: SmogonClient,
+  cutoff: number,
+  withTournaments: boolean,
+  step: (text: string) => void,
+): Promise<Record<GameMode, string> & { month: string | null }> {
+  const current = {
+    doubles: getFormat('doubles').showdownId,
+    singles: getFormat('singles').showdownId,
+  };
+  const month = await smogon.latestMonth(current.doubles, cutoff);
+  if (month || !withTournaments || current.doubles === TOURNAMENT_STATS_FORMATS.doubles) {
+    return { ...current, month };
+  }
+  step(`Smogon aún no tiene estadísticas de esta regulación: sets de la ${TOURNAMENT_REGULATION}…`);
+  return {
+    ...TOURNAMENT_STATS_FORMATS,
+    month: await smogon.latestMonth(TOURNAMENT_STATS_FORMATS.doubles, cutoff),
+  };
 }
 
 /** Spanish message of an update error (the VPN breaks TLS with a recognisable one). */
