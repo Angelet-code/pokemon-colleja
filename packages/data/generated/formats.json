@@ -1,8 +1,8 @@
 {
   "singles": {
     "mode": "singles",
-    "showdownId": "gen9championsbssregmc",
-    "name": "[Gen 9 Champions] BSS Reg M-C",
+    "showdownId": "gen9championsbssregmd",
+    "name": "[Gen 9 Champions] BSS Reg M-D",
     "teamSize": 6,
     "pickedTeamSize": 3,
     "level": 50,
@@ -12,8 +12,8 @@
   },
   "doubles": {
     "mode": "doubles",
-    "showdownId": "gen9championsvgc2026regmc",
-    "name": "[Gen 9 Champions] VGC 2026 Reg M-C",
+    "showdownId": "gen9championsvgc2026regmd",
+    "name": "[Gen 9 Champions] VGC 2026 Reg M-D",
     "teamSize": 6,
     "pickedTeamSize": 4,
     "level": 50,

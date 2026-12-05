@@ -84,6 +84,8 @@ function main(): void {
     [
       tsc,
       ...DECLARATION_ENTRIES,
+      // TypeScript 7 refuses files on the command line next to a tsconfig.json without this.
+      '--ignoreConfig',
       '--declaration',
       '--emitDeclarationOnly',
       '--declarationDir',
@@ -91,8 +93,11 @@ function main(): void {
       '--target',
       'es2020',
       '--strict',
+      // Same as Showdown's tsconfig (TypeScript 7 removed `node`/`node10` resolution).
+      '--module',
+      'commonjs',
       '--moduleResolution',
-      'node',
+      'bundler',
       '--types',
       'node',
       '--lib',

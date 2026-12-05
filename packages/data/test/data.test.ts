@@ -20,14 +20,14 @@ import {
   STAT_IDS,
 } from '../src/index';
 
-describe('Champions roster (Reg M-C)', () => {
-  it('has 231 Pokédex numbers, 82 Megas and 166 items (81 Mega Stones)', () => {
-    expect(meta.regulation).toBe('M-C');
-    expect(meta.counts.speciesNums).toBe(231);
-    expect(meta.counts.megas).toBe(82);
-    expect(meta.counts.items).toBe(166);
-    expect(meta.counts.megaStones).toBe(81);
-    expect(new Set(listSpecies().map((s) => s.num)).size).toBe(231);
+describe('Champions roster (Reg M-D)', () => {
+  it('has 254 Pokédex numbers, 88 Megas and 178 items (85 Mega Stones)', () => {
+    expect(meta.regulation).toBe('M-D');
+    expect(meta.counts.speciesNums).toBe(254);
+    expect(meta.counts.megas).toBe(88);
+    expect(meta.counts.items).toBe(178);
+    expect(meta.counts.megaStones).toBe(85);
+    expect(new Set(listSpecies().map((s) => s.num)).size).toBe(254);
   });
 
   it('gives every selectable species a learnset and a PokeAPI id', () => {
@@ -88,11 +88,14 @@ describe('Champions-specific mechanics data', () => {
   });
 
   it('only contains items available in Champions', () => {
-    expect(getItem('choicescarf')).toBeDefined();
-    for (const missing of ['choiceband', 'choicespecs', 'assaultvest', 'heavydutyboots']) {
+    // Choice Band, Choice Specs and Assault Vest arrived with Reg M-D (Champions v1.3.0).
+    for (const present of ['choicescarf', 'choiceband', 'choicespecs', 'assaultvest']) {
+      expect(getItem(present), present).toBeDefined();
+    }
+    for (const missing of ['heavydutyboots', 'eviolite']) {
       expect(getItem(missing), missing).toBeUndefined();
     }
-    expect(listItems().filter((item) => item.category === 'mega-stone')).toHaveLength(81);
+    expect(listItems().filter((item) => item.category === 'mega-stone')).toHaveLength(85);
   });
 });
 

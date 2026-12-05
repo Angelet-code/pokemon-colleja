@@ -3,7 +3,7 @@
  * the bots are only as good as their damage estimates.
  */
 import { championsStats, type PokemonSet } from '@colleja/core';
-import { getMove, getSpecies, listStandardSets, toId } from '@colleja/data';
+import { getMove, getSpecies, listMoves, listSpecies, listStandardSets, toId } from '@colleja/data';
 import { BattleSession } from '@colleja/engine';
 import { generateTeam, standardToSet } from '@colleja/teamgen';
 import { calculate, Field, Generations, Move, Side } from '@smogon/calc';
@@ -18,6 +18,29 @@ import {
   Situation,
   toCalcPokemon,
 } from '../src/index';
+
+/** A set with no Stat Points and the species' first ability. */
+function plainSet(species: string): PokemonSet {
+  return {
+    species,
+    ability: getSpecies(species)?.abilities[0] ?? '',
+    nature: 'serious',
+    statPoints: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+    moves: [],
+  };
+}
+
+/**
+ * Damaging moves the calc gives 0 out of context: they depend on what happened before (Counter,
+ * Spit Up…), on an item or terrain (Fling, Poltergeist, Steel Roller), on HP (Endeavor) or are
+ * one-hit KOs. Super Fang and Crush Grip the calc does not compute for Champions (gen 0).
+ */
+const CONTEXT_MOVES = new Set([
+  ...['counter', 'mirrorcoat', 'metalburst', 'comeuppance', 'spitup', 'beatup', 'endeavor'],
+  ...['fling', 'poltergeist', 'steelroller'],
+  ...['fissure', 'guillotine', 'horndrill', 'sheercold'],
+  ...['superfang', 'crushgrip'],
+]);
 
 describe('@smogon/calc for Champions', () => {
   it('computes the same stats as core for every standard set (and its Mega)', () => {
@@ -40,18 +63,32 @@ describe('@smogon/calc for Champions', () => {
     expect(mismatches).toEqual([]);
   });
 
-  it('knows every species, move, item and ability of our data', () => {
-    for (const species of ['garchomp', 'aegislash', 'charizardmegay', 'floettemega']) {
-      if (!getSpecies(species)) continue;
-      const set: PokemonSet = {
-        species,
-        ability: getSpecies(species)?.abilities[0] ?? '',
-        nature: 'serious',
-        statPoints: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
-        moves: [],
-      };
-      expect(() => toCalcPokemon(makeCombatant({ side: 'p1', set })), species).not.toThrow();
+  it('knows every species of our data, with our stats and types (new ones filled in)', () => {
+    const mismatches: string[] = [];
+    for (const species of listSpecies('all')) {
+      const calc = toCalcPokemon(makeCombatant({ side: 'p1', set: plainSet(species.id) }));
+      const same =
+        JSON.stringify(calc.species.baseStats) === JSON.stringify(species.baseStats) &&
+        JSON.stringify(calc.types) === JSON.stringify(species.types);
+      if (!same) mismatches.push(species.id);
     }
+    expect(mismatches).toEqual([]);
+  });
+
+  it('deals damage with every damaging move of our data (new ones filled in)', () => {
+    // Two defenders so that no type is immune to both: Normal/Flying and Steel/Ghost.
+    const defenders = ['staraptor', 'aegislash'].map((species) =>
+      makeCombatant({ side: 'p2', set: plainSet(species) }),
+    );
+    const attacker = makeCombatant({ side: 'p1', set: plainSet('garchomp') });
+    const field = emptyField(false);
+    const harmless = listMoves()
+      .filter((move) => move.category !== 'Status' && !CONTEXT_MOVES.has(move.id))
+      .filter((move) =>
+        defenders.every((defender) => estimateDamage(attacker, defender, move.id, field).max === 0),
+      )
+      .map((move) => move.id);
+    expect(harmless).toEqual([]);
   });
 
   it('passes the gender, so Rivalry depends on it', () => {

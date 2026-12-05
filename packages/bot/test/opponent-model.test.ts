@@ -1,4 +1,4 @@
-import { getStandardSets } from '@colleja/data';
+import { getStandardSets, listSpecies } from '@colleja/data';
 import { describe, expect, it } from 'vitest';
 import { OpponentModel, type RevealedInfo, type SetPriors } from '../src/index';
 
@@ -16,6 +16,21 @@ function revealed(species: string, info: Partial<RevealedInfo> = {}): RevealedIn
 
 describe('OpponentModel', () => {
   const model = new OpponentModel('singles');
+
+  it('assumes moves for every species, even one without standard sets yet', () => {
+    // A new regulation can add species before Showdown's random sets know them: Showdown
+    // refuses a set with no moves, so the bot's sandbox would crash on turn 1.
+    const empty: string[] = [];
+    for (const mode of ['singles', 'doubles'] as const) {
+      const byMode = new OpponentModel(mode);
+      for (const species of listSpecies()) {
+        if (byMode.likelySetForSpecies(species.id).moves.length === 0) {
+          empty.push(`${mode}:${species.id}`);
+        }
+      }
+    }
+    expect(empty).toEqual([]);
+  });
 
   it('starts from every standard set, the most offensive first', () => {
     const candidates = model.candidates(revealed('metagross'));

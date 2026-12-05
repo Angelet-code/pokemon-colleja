@@ -9,8 +9,8 @@ export interface SmokeScenario {
 }
 
 const FIXTURE_FORMATS = [
-  { key: 'singles', label: 'Individuales BSS Reg M-C' },
-  { key: 'doubles', label: 'Dobles VGC Reg M-C' },
+  { key: 'singles', label: 'Individuales BSS Reg M-D' },
+  { key: 'doubles', label: 'Dobles VGC Reg M-D' },
 ] as const;
 
 const RANDOM_FORMATS = [

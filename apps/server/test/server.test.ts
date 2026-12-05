@@ -35,7 +35,7 @@ describe('REST API', () => {
     const response = await app.inject({ method: 'GET', url: '/api/meta' });
     expect(response.statusCode).toBe(200);
     const meta = response.json<MetaResponse>();
-    expect(meta.regulation).toBe('M-C');
+    expect(meta.regulation).toBe('M-D');
     expect(meta.showdown.commit).toMatch(/^[0-9a-f]{40}$/);
     expect(meta.botLevels.map((level) => level.name)).toEqual([
       'Aleatorio',

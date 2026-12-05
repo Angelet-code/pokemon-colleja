@@ -6,6 +6,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Añadido
 
+- **Regulación M-D** (empieza el 2026-12-02): Showdown `d5a4a8f` con los datos de Champions v1.3.0 y el parche de balance de diciembre. Combates y validación con `gen9championsbssregmd` y `gen9championsvgc2026regmd`. Entran **23 Pokémon** (Grumpig, Flygon, Zangoose, Seviper, Kecleon, Regirock, Regice, Registeel, Regigigas, Regieleki, Regidrago, Latias, Latios, Porygon-Z, Heatran, Cryogonal, Cobalion, Terrakion, Virizion, Greninja Fuerte Afecto, Grafaiai, Flamigo, Dondozo y Tatsugiri en sus tres formas), **4 Megas** (Latias, Latios, Heatran y Tatsugiri), 11 movimientos, 11 habilidades y 12 objetos (entre ellos Cinta Elegida, Gafas Elegidas, Chaleco Asalto y Seguro Debilidad). Datos: 254 nº de Pokédex, 88 Megas, 522 movimientos, 178 objetos. La cabecera lee la regulación de los datos (`meta.regulation`). El id de reglas `champions-regmc` se mantiene (lo guardan equipos, rivales y replays) y ahora apunta a M-D; las herramientas `ladder:*` siguen con los replays de M-C. Tus equipos y rivales guardados siguen siendo legales.
+- La **calculadora** completa con `@colleja/data` las especies y movimientos que no tiene `@smogon/calc` 0.12.0 (todos los de M-D): antes los calculaba con daño 0 en silencio. El test de contraste comprueba ahora todas las especies (stats y tipos) y que todo ataque haga daño.
+- El bot ya **no rompe el combate** contra una especie sin sets estándar (los de M-D, hasta que Showdown los añada a sus Random Battles): supone sus ataques más fuertes del learnset, uno por tipo. Un test exige movimientos en el set supuesto de toda especie.
+- Nombres en español de las formas de Tatsugiri (Curvada, Lánguida y Recta, también Mega) y de Greninja (Fuerte Afecto), con su sprite.
+
+### Arreglado
+
+- `npm run setup` compila las declaraciones de tipos de Showdown con TypeScript 7 (`--ignoreConfig` y resolución `bundler`).
+
 - **Historial de la calculadora** (botón «Historial» en su cabecera): cada comparación calculada se guarda sola en el navegador, una entrada por pareja atacante → defensor (la más reciente arriba, hasta 50). La ventana es una lista de «X vs Y» con un buscador por Pokémon: un clic abre esa comparación en la calculadora ([guía](docs/guias/herramientas.md#calculadora-calculadora)).
 
 - **PC de Bill** (`/pc`, en la cabecera): los Pokémon que tienes en el juego, solo para saberlo. Se añaden con el buscador de especies y se quitan desde su tarjeta; se ven en orden de Pokédex con sus tipos. En el teambuilder, el interruptor **«Solo PC de Bill»** (cabecera del panel de Pokémon, recordado en el navegador) limita «Añadir Pokémon» y la especie de la ficha a los tuyos. Se guarda en `storage/collection/pc.json` (`FileCollectionRepository`, una sola colección) con `GET`/`PUT /api/collection`; el servidor solo acepta especies elegibles y las ordena. Decisión de producto del 2026-10-11 ([guía](docs/guias/teambuilder.md#pc-de-bill)).

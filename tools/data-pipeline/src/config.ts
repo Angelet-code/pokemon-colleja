@@ -9,7 +9,7 @@ export const CACHE_DIR = join(ROOT, 'tools', 'data-pipeline', '.cache');
 export const SPRITES_DIR = join(ROOT, 'assets', 'sprites');
 
 /** Regulation the pinned Showdown commit implements. Update together with the submodule. */
-export const REGULATION = 'M-C';
+export const REGULATION = 'M-D';
 
 /** PokeAPI language id for Spanish (see languages.csv). */
 export const POKEAPI_SPANISH = 7;

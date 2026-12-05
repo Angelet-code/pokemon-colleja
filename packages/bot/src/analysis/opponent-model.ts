@@ -11,9 +11,12 @@
 import { emptyStatTable, type PokemonSet, type ViewPokemon } from '@colleja/core';
 import {
   type GameMode,
+  getLearnset,
+  getMove,
   getNature,
   getSpecies,
   getStandardSets,
+  type MoveData,
   type SpeciesId,
   type StandardSet,
 } from '@colleja/data';
@@ -188,15 +191,59 @@ function toSet(standard: StandardSet): PokemonSet {
   };
 }
 
-/** Neutral set for a species without standard sets: no investment, first ability. */
+/**
+ * Neutral set for a species without standard sets (one that just arrived with a regulation,
+ * before Showdown's random sets know it): no investment, first ability and its strongest attacks
+ * from the learnset. Showdown refuses a set with no moves, so the sandbox needs some.
+ */
 function genericSet(species: SpeciesId): PokemonSet {
   return {
     species,
     ability: getSpecies(species)?.abilities[0] ?? '',
     nature: 'serious',
     statPoints: emptyStatTable(),
-    moves: [],
+    moves: strongestAttacks(species),
   };
+}
+
+/** Above this power an attack faints its user (Explosion 250, Self-Destruct 200). */
+const SELF_KO_POWER = 150;
+
+/**
+ * Up to four attacks a species learns, strongest first and one per type: power × accuracy, with
+ * STAB and its better attacking stat. Moves that charge, need a recharge, faint the user or go
+ * last (Focus Punch) are left out.
+ * A species with no attack keeps its first learnable moves.
+ */
+function strongestAttacks(species: SpeciesId): string[] {
+  const data = getSpecies(species);
+  const learnset = getLearnset(species);
+  if (!data) return learnset.slice(0, 4);
+  const category = data.baseStats.atk >= data.baseStats.spa ? 'Physical' : 'Special';
+  const score = (move: MoveData) =>
+    move.basePower *
+    (move.accuracy === true ? 1 : move.accuracy / 100) *
+    (data.types.includes(move.type) ? 1.5 : 1) *
+    (move.category === category ? 1 : 0.6);
+  const attacks = learnset
+    .map((id) => getMove(id))
+    .filter(
+      (move): move is MoveData =>
+        !!move &&
+        move.category !== 'Status' &&
+        move.basePower > 0 &&
+        move.basePower <= SELF_KO_POWER &&
+        move.priority >= 0 &&
+        !move.flags.includes('recharge') &&
+        !move.flags.includes('charge'),
+    )
+    .sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id));
+  const picked: MoveData[] = [];
+  for (const move of attacks) {
+    if (picked.length === 4) break;
+    if (!picked.some((other) => other.type === move.type)) picked.push(move);
+  }
+  return picked.length > 0 ? picked.map((move) => move.id) : learnset.slice(0, 4);
 }
 
 /** Puts what has been revealed on top of an assumed set. */

@@ -147,16 +147,16 @@ describe('validateTeam', () => {
 
 describe('formats', () => {
   it('maps mode + options to Showdown format ids', () => {
-    expect(resolveFormat('singles', { teamPreview: true }).formatid).toBe('gen9championsbssregmc');
+    expect(resolveFormat('singles', { teamPreview: true }).formatid).toBe('gen9championsbssregmd');
     expect(resolveFormat('doubles', { teamPreview: true }).formatid).toBe(
-      'gen9championsvgc2026regmc@@@!Open Team Sheets',
+      'gen9championsvgc2026regmd@@@!Open Team Sheets',
     );
     expect(resolveFormat('singles', { teamPreview: false }).formatid).toBe(
-      'gen9championsbssregmc@@@!Team Preview',
+      'gen9championsbssregmd@@@!Team Preview',
     );
     expect(resolveFormat('doubles', { teamPreview: false })).toMatchObject({
-      formatid: 'gen9championsvgc2026regmc@@@!Team Preview,!Open Team Sheets',
-      baseFormatid: 'gen9championsvgc2026regmc',
+      formatid: 'gen9championsvgc2026regmd@@@!Team Preview,!Open Team Sheets',
+      baseFormatid: 'gen9championsvgc2026regmd',
       level: 50,
       pickedTeamSize: 4,
     });

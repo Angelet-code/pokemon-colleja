@@ -315,6 +315,7 @@
     "burnup": {"typeChange": "  ¡El fuego interior de {POKEMON} se ha extinguido!"},
     "charge": {"start": "  ¡{POKEMON} ha comenzado a acumular energía!"},
     "chillyreception": {"prepare": "  {POKEMON} se prepara para contar un chiste malo..."},
+    "conversion": {"typeChange": "  ¡Cambió tipo al de {SOURCE}!"},
     "corrosivegas": {
       "fail": "#healblock",
       "removeItem": "  ¡{SOURCE} ha derretido {ITEM:definite:classified} de {POKEMON}!"
@@ -403,6 +404,7 @@
       "end": "  El efecto de Pantalla de Luz en {TEAM} se ha disipado."
     },
     "lockon": {"start": "  ¡{SOURCE} tiene en su punto de mira a {POKEMON}!"},
+    "magmastorm": {"start": "  ¡{POKEMON} ha quedado atrapado en la lluvia ígnea!"},
     "magnetrise": {
       "start": "  ¡{POKEMON} levita gracias a un campo electromagnético!",
       "end": "  ¡El campo electromagnético de {POKEMON} se ha disipado!"
@@ -508,6 +510,7 @@
       "fail": "  Pero no ha sucedido nada."
     },
     "throatchop": {"cant": "¡El efecto de Golpe Mordaza impide a {POKEMON} usar el movimiento!"},
+    "thundercage": {"start": "  ¡{SOURCE} ha enjaulado a {POKEMON}!"},
     "tidyup": {"activate": "  ¡Limpieza general completada!"},
     "torment": {"start": "  ¡{POKEMON} está atormentado!", "end": "  ¡{POKEMON} ya no está atormentado!"},
     "toxicspikes": {
@@ -547,7 +550,12 @@
     "anticipation": {"activate": "  ¡{POKEMON} se ha estremecido!"},
     "armortail": {"block": "#damp"},
     "aromaveil": {"block": "  ¡Velo Aroma ha protegido a {POKEMON}!"},
+    "battlebond": {
+      "activate": "  ¡{POKEMON} siente la fuerza de vuestro afecto mutuo!",
+      "transform": "¡{POKEMON} se ha convertido en Greninja Ash!"
+    },
     "cloudnine": {"start": "#airlock"},
+    "commander": {"activate": "  ¡{POKEMON} ha sido engullido por {TARGET} y se ha convertido en su comandante!"},
     "damp": {"block": "  ¡{SOURCE} no puede usar {MOVE}!"},
     "disguise": {
       "block": "  ¡El disfraz ha actuado como señuelo!",
@@ -582,8 +590,13 @@
     "quickdraw": {"activate": "  ¡{POKEMON} ataca primero gracias a la habilidad Mano Rápida!"},
     "receiver": {"changeAbility": "  ¡El Pokémon ha recibido la habilidad {ABILITY} de {SOURCE}!"},
     "roughskin": {"damage": "  ¡{POKEMON} ha resultado herido!"},
+    "slowstart": {
+      "start": "  ¡{POKEMON} no rinde todo lo que podría!",
+      "end": "  ¡{POKEMON} ahora va a a por todas!"
+    },
     "stancechange": {"transform": "¡Cambio a Forma Filo!", "transformEnd": "¡Cambio a Forma Escudo!"},
     "stickyhold": {"block": "  ¡Es imposible robarle objetos a {POKEMON}!"},
+    "stormdrain": {"activate": "#lightningrod"},
     "sturdy": {"activate": "  ¡{POKEMON} ha aguantado el golpe!"},
     "suctioncups": {"block": "  ¡{POKEMON} se aferra al suelo gracias a la habilidad Ventosas!"},
     "supersweetsyrup": {"start": "  ¡El néctar de {POKEMON} desprende un aroma dulzón!"},
@@ -608,6 +621,9 @@
     "leftovers": {"heal": "  ¡{POKEMON} ha recuperado unos pocos PS gracias a los Restos!"},
     "leppaberry": {"activate": "  ¡{POKEMON} ha recuperado los PP de {MOVE} gracias a la Baya Zanama!"},
     "lifeorb": {"damage": "  ¡{POKEMON} ha perdido unos pocos PS!"},
+    "mirrorherb": {
+      "activate": "  ¡{POKEMON} ha usado una Hierba Copia y ha copiado los cambios en las características del rival!"
+    },
     "quickclaw": {"activate": "  ¡Gracias a la Garra Rápida, {POKEMON} puede tener prioridad!"},
     "redcard": {"end": "  ¡{POKEMON} le ha sacado una Tarjeta Roja a {TARGET}!"},
     "rockyhelmet": {"damage": "  ¡El Casco Dentado ha dañado a {POKEMON}!"},

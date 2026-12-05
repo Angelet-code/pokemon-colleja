@@ -236,8 +236,8 @@ Mapeo de reglas a formatos de Showdown, centralizado en el adaptador:
 
 | `mode` + `ruleset` | formatid |
 |---|---|
-| singles + champions-regmc | `gen9championsbssregmc` |
-| doubles + champions-regmc | `gen9championsvgc2026regmc` |
+| singles + champions-regmc | `gen9championsbssregmd` (Reg M-D) |
+| doubles + champions-regmc | `gen9championsvgc2026regmd` (Reg M-D) |
 
 Los ajustes de práctica (sin vista previa, equipo abierto…) se aplicaban en principio como reglas personalizadas del formato. **Verificado al cerrar la fase 2:** la sintaxis `@@@` funciona, pero el motor sigue pidiendo elegir equipo mientras exista `pickedTeamSize`. Por eso "sin vista previa" se resuelve respondiendo automáticamente con el orden por defecto. Detalles en [fases/fase-3.md](fases/fase-3.md).
 

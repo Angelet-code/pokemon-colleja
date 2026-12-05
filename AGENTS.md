@@ -177,7 +177,7 @@ datasets/   → replays públicos descargados y sus posiciones (npm run ladder:*
 - Los learnsets de Champions difieren de los de Escarlata/Púrpura (por ejemplo, Incineroar no aprende Knock Off). La verdad la tienen `@colleja/data` (`canLearn`) o el validador, nunca la memoria.
 - Hay 20 efectos con texto propio de Champions (Fiebre Dorada, Sorpresa…). Para esos no se usa el texto de los juegos principales.
 - No hay Teracristalización. La Mega Evolución sí existe, una por combate.
-- Formatos usados: `gen9championsbssregmc` (individuales: 6 → elegir 3) y `gen9championsvgc2026regmc` (dobles: 6 → elegir 4). Están en `CHAMPIONS_FORMATS`, pero **solo `engine/src/formats.ts` construye formatids** (con sus reglas `@@@`). Más hechos verificados del motor (reglas `@@@`, `inputLog`, elección de equipo, sintaxis de las elecciones) en [docs/fases/fase-3.md](docs/fases/fase-3.md).
+- Formatos usados (Reg M-D desde el 2026-12-02): `gen9championsbssregmd` (individuales: 6 → elegir 3) y `gen9championsvgc2026regmd` (dobles: 6 → elegir 4). El id de reglas `champions-regmc` conserva su nombre porque lo guardan equipos, rivales y replays: significa «las reglas de Champions de la regulación vigente». Están en `CHAMPIONS_FORMATS`, pero **solo `engine/src/formats.ts` construye formatids** (con sus reglas `@@@`). Más hechos verificados del motor (reglas `@@@`, `inputLog`, elección de equipo, sintaxis de las elecciones) en [docs/fases/fase-3.md](docs/fases/fase-3.md).
 
 ## Particularidades del motor de combate
 
@@ -296,9 +296,11 @@ datasets/   → replays públicos descargados y sus posiciones (npm run ladder:*
 
 ## Actualizar Showdown (nueva regulación o fixes)
 
-1. `git -C vendor/pokemon-showdown fetch --depth 1 origin master`, y luego `git -C vendor/pokemon-showdown checkout FETCH_HEAD`.
-2. `npm run setup:force`, luego `npm run data:build` (y revisa el diff de los datos, incluidas las plantillas de `generated/text/`), y después `npm run check`. El test de consistencia falla si se te olvida regenerar los datos.
-3. Commit del nuevo puntero del submódulo junto con los datos regenerados (`chore(showdown): bump to <sha>`) y entrada en el CHANGELOG.
+1. `git -C vendor/pokemon-showdown fetch --depth 1 origin master`, luego `git -C vendor/pokemon-showdown checkout FETCH_HEAD` y **`git add vendor/pokemon-showdown`**: el setup sincroniza el submódulo con el commit fijado en el índice y, sin esto, lo devuelve al viejo.
+2. **Si cambia la regulación**: `REGULATION` en `tools/data-pipeline/src/config.ts` y los formatos de `CHAMPIONS_FORMATS` (`packages/showdown/src/formats.ts`, mira los nombres en `config/formats.ts` de Showdown). La cabecera de la web lee la regulación de los datos.
+3. `npm run setup:force`, luego `npm run data:build` (y revisa el diff de los datos, incluidas las plantillas de `generated/text/` y los avisos de nombres en español o sprites que falten: van en `packages/data/overrides/` y `POKEAPI_POKEMON_ALIASES`), y después `npm run check`. El test de consistencia falla si se te olvida regenerar los datos.
+4. Con especies nuevas: la calculadora las recibe de `@colleja/data` (test de contraste) y, mientras Showdown no las tenga en sus Random Battles, **no tienen sets estándar** (ni set sugerido ni equipos aleatorios; el bot supone sus ataques más fuertes). Los sprites de Champions de PokeAPI suelen llegar unos días después: mueve el commit de `tools/data-pipeline/sources.json` y lanza `npm run data:sprites`.
+5. Commit del nuevo puntero del submódulo junto con los datos regenerados (`chore(showdown): bump to <sha>`) y entrada en el CHANGELOG.
 
 ## Red del equipo del usuario
 

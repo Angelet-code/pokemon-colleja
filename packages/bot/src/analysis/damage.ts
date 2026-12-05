@@ -145,6 +145,69 @@ function speciesName(id: string): string {
   return CALC_SPECIES[id] ?? getSpecies(id)?.name ?? id;
 }
 
+type SpeciesOverrides = NonNullable<CalcPokemonOptions['overrides']>;
+type MoveOverrides = NonNullable<NonNullable<ConstructorParameters<typeof Move>[2]>['overrides']>;
+
+const calcId = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/**
+ * The calc's Champions data (gen 0) stops at the regulation it shipped with: species and moves
+ * that arrived later (Reg M-D: Heatran, Dondozo, Magma Storm…) are filled in from
+ * `@colleja/data`, which follows Showdown. The calc still applies their mechanics by name
+ * (Crush Grip, Dragon Energy…). Without this it would throw and the estimate would be 0.
+ */
+const speciesOverrideCache = new Map<string, SpeciesOverrides | null>();
+
+function speciesOverrides(id: string, name: string): SpeciesOverrides | null {
+  let overrides = speciesOverrideCache.get(id);
+  if (overrides !== undefined) return overrides;
+  const species = GEN.species.get(calcId(name) as never) ? undefined : getSpecies(id);
+  overrides = species
+    ? ({
+        name: species.name,
+        types: species.types,
+        baseStats: species.baseStats,
+        weightkg: species.weightkg,
+        abilities: { 0: getAbility(species.abilities[0] ?? '')?.name ?? '' },
+      } as SpeciesOverrides)
+    : null;
+  speciesOverrideCache.set(id, overrides);
+  return overrides;
+}
+
+const moveOverrideCache = new Map<string, MoveOverrides | null>();
+
+function moveOverrides(move: NonNullable<ReturnType<typeof getMove>>): MoveOverrides | null {
+  let overrides = moveOverrideCache.get(move.id);
+  if (overrides !== undefined) return overrides;
+  overrides = GEN.moves.get(move.id as never)
+    ? null
+    : ({
+        basePower: move.basePower,
+        type: move.type,
+        category: move.category,
+        flags: Object.fromEntries(move.flags.map((flag) => [flag, 1])),
+        target: move.target,
+        priority: move.priority,
+        ...(move.recoil ? { recoil: move.recoil } : {}),
+        ...(move.drain ? { drain: move.drain } : {}),
+        ...(move.multihit ? { multihit: move.multihit, multiaccuracy: move.multiaccuracy } : {}),
+        // Only whether there is one matters to the calc (Sheer Force).
+        ...(move.secondaryChance ? { secondaries: [{ chance: move.secondaryChance }] } : {}),
+      } as MoveOverrides);
+  moveOverrideCache.set(move.id, overrides);
+  return overrides;
+}
+
+/** Calc's move, with our data when the calc lacks it. */
+function toCalcMove(
+  move: NonNullable<ReturnType<typeof getMove>>,
+  options: ConstructorParameters<typeof Move>[2] = {},
+): Move {
+  const overrides = moveOverrides(move);
+  return new Move(GEN, move.name, overrides ? { ...options, overrides } : options);
+}
+
 function toCalcSide(
   conditions: Readonly<Record<string, number>>,
   boosts: readonly SideBoost[] = [],
@@ -185,7 +248,10 @@ export function toCalcPokemon(combatant: Combatant): Pokemon {
   }
   // Rivalry depends on it; without it the calc takes the species' fixed gender or male.
   if (set.gender) options.gender = set.gender;
-  const pokemon = new Pokemon(GEN, speciesName(combatant.species), options);
+  const name = speciesName(combatant.species);
+  const overrides = speciesOverrides(combatant.species, name);
+  if (overrides) options.overrides = overrides;
+  const pokemon = new Pokemon(GEN, name, options);
   pokemonCache.set(combatant, pokemon);
   return pokemon;
 }
@@ -338,7 +404,7 @@ function calculateEstimate(
       GEN,
       toCalcPokemon(attacker),
       toCalcPokemon(defender),
-      new Move(GEN, move.name, moveOptions(options)),
+      toCalcMove(move, moveOptions(options)),
       toCalcField(field, attacker.side, defender.side),
     );
     const rolls = damageRolls(result.damage);
@@ -430,7 +496,7 @@ export function finalMoveType(
       GEN,
       toCalcPokemon(attacker),
       toCalcPokemon(defender),
-      new Move(GEN, move.name),
+      toCalcMove(move),
       toCalcField(field, attacker.side, defender.side),
     );
     return (result.move.type as TypeName) ?? move.type;

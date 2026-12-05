@@ -10,7 +10,11 @@ import type {
 
 export type Gender = 'M' | 'F';
 
-/** Rule set a team is built for. Only Champions Reg M-C for now (classic IV/EV may come later). */
+/**
+ * Rule set a team is built for: Champions (Stat Points), always with the current regulation
+ * (the engine maps it to the Showdown formats). The id keeps its historical name because saved
+ * teams, opponents and replays store it. Classic IV/EV may come later.
+ */
 export type RulesetId = 'champions-regmc';
 export const DEFAULT_RULESET: RulesetId = 'champions-regmc';
 

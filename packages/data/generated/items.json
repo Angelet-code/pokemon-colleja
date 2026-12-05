@@ -26,6 +26,13 @@
     ],
     "spriteId": "absolite-z"
   },
+  "adrenalineorb": {
+    "id": "adrenalineorb",
+    "name": "Adrenaline Orb",
+    "category": "held",
+    "megaEvolutions": [],
+    "spriteId": "adrenaline-orb"
+  },
   "aerodactylite": {
     "id": "aerodactylite",
     "name": "Aerodactylite",
@@ -84,6 +91,13 @@
     "category": "berry",
     "megaEvolutions": [],
     "spriteId": "aspear-berry"
+  },
+  "assaultvest": {
+    "id": "assaultvest",
+    "name": "Assault Vest",
+    "category": "held",
+    "megaEvolutions": [],
+    "spriteId": "assault-vest"
   },
   "audinite": {
     "id": "audinite",
@@ -279,12 +293,26 @@
     ],
     "spriteId": "chimechite"
   },
+  "choiceband": {
+    "id": "choiceband",
+    "name": "Choice Band",
+    "category": "held",
+    "megaEvolutions": [],
+    "spriteId": "choice-band"
+  },
   "choicescarf": {
     "id": "choicescarf",
     "name": "Choice Scarf",
     "category": "held",
     "megaEvolutions": [],
     "spriteId": "choice-scarf"
+  },
+  "choicespecs": {
+    "id": "choicespecs",
+    "name": "Choice Specs",
+    "category": "held",
+    "megaEvolutions": [],
+    "spriteId": "choice-specs"
   },
   "chopleberry": {
     "id": "chopleberry",
@@ -448,6 +476,13 @@
     ],
     "spriteId": "feraligite"
   },
+  "flameorb": {
+    "id": "flameorb",
+    "name": "Flame Orb",
+    "category": "held",
+    "megaEvolutions": [],
+    "spriteId": "flame-orb"
+  },
   "floettite": {
     "id": "floettite",
     "name": "Floettite",
@@ -609,6 +644,15 @@
     ],
     "spriteId": "hawluchanite"
   },
+  "heatranite": {
+    "id": "heatranite",
+    "name": "Heatranite",
+    "category": "mega-stone",
+    "megaEvolutions": [
+      {"from": "heatran", "to": "heatranmega"}
+    ],
+    "spriteId": "heatranite"
+  },
   "heatrock": {
     "id": "heatrock",
     "name": "Heat Rock",
@@ -677,6 +721,24 @@
     "category": "held",
     "megaEvolutions": [],
     "spriteId": "kings-rock"
+  },
+  "latiasite": {
+    "id": "latiasite",
+    "name": "Latiasite",
+    "category": "mega-stone",
+    "megaEvolutions": [
+      {"from": "latias", "to": "latiasmega"}
+    ],
+    "spriteId": "latiasite"
+  },
+  "latiosite": {
+    "id": "latiosite",
+    "name": "Latiosite",
+    "category": "mega-stone",
+    "megaEvolutions": [
+      {"from": "latios", "to": "latiosmega"}
+    ],
+    "spriteId": "latiosite"
   },
   "leek": {
     "id": "leek",
@@ -852,6 +914,13 @@
     "category": "held",
     "megaEvolutions": [],
     "spriteId": "miracle-seed"
+  },
+  "mirrorherb": {
+    "id": "mirrorherb",
+    "name": "Mirror Herb",
+    "category": "held",
+    "megaEvolutions": [],
+    "spriteId": "mirror-herb"
   },
   "mistyseed": {
     "id": "mistyseed",
@@ -1241,12 +1310,30 @@
     "megaEvolutions": [],
     "spriteId": "tanga-berry"
   },
+  "tatsugirinite": {
+    "id": "tatsugirinite",
+    "name": "Tatsugirinite",
+    "category": "mega-stone",
+    "megaEvolutions": [
+      {"from": "tatsugiri", "to": "tatsugiricurlymega"},
+      {"from": "tatsugiridroopy", "to": "tatsugiridroopymega"},
+      {"from": "tatsugiristretchy", "to": "tatsugiristretchymega"}
+    ],
+    "spriteId": "tatsugirinite"
+  },
   "terrainextender": {
     "id": "terrainextender",
     "name": "Terrain Extender",
     "category": "held",
     "megaEvolutions": [],
     "spriteId": "terrain-extender"
+  },
+  "toxicorb": {
+    "id": "toxicorb",
+    "name": "Toxic Orb",
+    "category": "held",
+    "megaEvolutions": [],
+    "spriteId": "toxic-orb"
   },
   "twistedspoon": {
     "id": "twistedspoon",
@@ -1288,6 +1375,13 @@
     "category": "berry",
     "megaEvolutions": [],
     "spriteId": "wacan-berry"
+  },
+  "weaknesspolicy": {
+    "id": "weaknesspolicy",
+    "name": "Weakness Policy",
+    "category": "held",
+    "megaEvolutions": [],
+    "spriteId": "weakness-policy"
   },
   "whiteherb": {
     "id": "whiteherb",

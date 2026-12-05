@@ -8,6 +8,7 @@ import type { FormEntity, PokeApiTables, PokemonEntity } from './tables';
  */
 export const POKEAPI_POKEMON_ALIASES: Readonly<Record<string, string>> = {
   basculegionf: 'basculegion-female',
+  greninjabond: 'greninja-battle-bond',
   indeedeef: 'indeedee-female',
   maushold: 'maushold-family-of-three',
   mausholdfour: 'maushold-family-of-four',

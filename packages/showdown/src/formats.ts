@@ -1,12 +1,12 @@
 /**
- * Showdown format ids for Pokémon Champions (Regulation M-C) that this project relies on.
+ * Showdown format ids for Pokémon Champions (Regulation M-D) that this project relies on.
  * Domain code should not use these directly: the engine adapter maps our own rulesets to them.
  */
 export const CHAMPIONS_FORMATS = {
-  /** Battle Stadium Singles, Reg M-C: bring 6, pick 3. */
-  singles: 'gen9championsbssregmc',
-  /** VGC 2026, Reg M-C: doubles, bring 6, pick 4. */
-  doubles: 'gen9championsvgc2026regmc',
+  /** Battle Stadium Singles, Reg M-D: bring 6, pick 3. */
+  singles: 'gen9championsbssregmd',
+  /** VGC 2026, Reg M-D: doubles, bring 6, pick 4. */
+  doubles: 'gen9championsvgc2026regmd',
   /** Random battles (singles) with Champions random sets. */
   randomSingles: 'gen9championsrandombattle',
   /** Random battles (doubles) with Champions random sets. */

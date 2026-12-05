@@ -1,3 +1,4 @@
+import { meta } from '@colleja/data';
 import { Link, NavLink, Outlet } from 'react-router';
 import { IconMoon, IconSun } from '../components/icons';
 import { IconButton, Segmented } from '../components/ui';
@@ -27,7 +28,7 @@ export function Layout() {
             <Logo />
             <span className="display hidden text-[22px] tracking-[0.02em] sm:inline">Colleja</span>
             <span className="eyebrow hidden border-l border-line-strong pl-2.5 text-faint lg:inline">
-              Champions · Reg M-C
+              Champions · Reg {meta.regulation}
             </span>
           </Link>
           <nav

@@ -309,6 +309,7 @@
     "burnup": {"typeChange": "  {POKEMON} burned itself out!"},
     "charge": {"start": "  {POKEMON} began charging power!"},
     "chillyreception": {"prepare": "  {POKEMON} is preparing to tell a chillingly bad joke!"},
+    "conversion": {"typeChange": "  Converted type to {SOURCE}'s!"},
     "corrosivegas": {"fail": "#healblock", "removeItem": "  {SOURCE} corroded {POKEMON}'s {ITEM}!"},
     "courtchange": {"activate": "  {POKEMON} swapped the battle effects affecting each side of the field!"},
     "curse": {
@@ -383,6 +384,7 @@
       "end": "  {TEAM}'s Light Screen wore off!"
     },
     "lockon": {"start": "  {SOURCE} took aim at {POKEMON}!"},
+    "magmastorm": {"start": "  {POKEMON} became trapped by swirling magma!"},
     "magnetrise": {
       "start": "  {POKEMON} levitated with electromagnetism!",
       "end": "  {POKEMON}'s electromagnetism wore off!"
@@ -473,6 +475,7 @@
     },
     "teatime": {"activate": "  It's teatime! Everyone dug in to their Berries!", "fail": "  But nothing happened!"},
     "throatchop": {"cant": "The effects of Throat Chop prevent {POKEMON} from using certain moves!"},
+    "thundercage": {"start": "  {SOURCE} trapped {POKEMON}!"},
     "tidyup": {"activate": "  Tidying up complete!"},
     "torment": {"start": "  {POKEMON} was subjected to torment!", "end": "  {POKEMON} is no longer tormented!"},
     "toxicspikes": {
@@ -503,7 +506,12 @@
     "anticipation": {"activate": "  {POKEMON} shuddered!"},
     "armortail": {"block": "#damp"},
     "aromaveil": {"block": "  {POKEMON} is protected by an aromatic veil!"},
+    "battlebond": {
+      "activate": "  {POKEMON} became fully charged due to its bond with its Trainer!",
+      "transform": "{POKEMON} became Ash-Greninja!"
+    },
     "cloudnine": {"start": "#airlock"},
+    "commander": {"activate": "  {POKEMON} was swallowed by {TARGET} and became {TARGET}'s commander!"},
     "damp": {"block": "  {SOURCE} cannot use {MOVE}!"},
     "disguise": {"block": "  Its disguise served it as a decoy!", "transform": "{POKEMON}'s disguise was busted!"},
     "dryskin": {"damage": "#aftermath"},
@@ -536,8 +544,10 @@
     "quickdraw": {"activate": "  Quick Draw made {POKEMON} move faster!"},
     "receiver": {"changeAbility": "  {SOURCE}'s {ABILITY} was taken over!"},
     "roughskin": {"damage": "  {POKEMON} was hurt!"},
+    "slowstart": {"start": "  {POKEMON} can't get it going!", "end": "  {POKEMON} finally got its act together!"},
     "stancechange": {"transform": "Changed to Blade Forme!", "transformEnd": "Changed to Shield Forme!"},
     "stickyhold": {"block": "  {POKEMON}'s item cannot be removed!"},
+    "stormdrain": {"activate": "#lightningrod"},
     "sturdy": {"activate": "  {POKEMON} endured the hit!"},
     "suctioncups": {"block": "  {POKEMON} is anchored in place with its suction cups!"},
     "supersweetsyrup": {"start": "  A supersweet aroma is wafting from the syrup covering {POKEMON}!"},
@@ -561,6 +571,7 @@
     "leftovers": {"heal": "  {POKEMON} restored a little HP using its Leftovers!"},
     "leppaberry": {"activate": "  {POKEMON} restored PP to its move {MOVE} using its Leppa Berry!"},
     "lifeorb": {"damage": "  {POKEMON} lost some of its HP!"},
+    "mirrorherb": {"activate": "  {POKEMON} used its Mirror Herb to mirror its opponent's stat changes!"},
     "quickclaw": {"activate": "  {POKEMON} can act faster than normal, thanks to its Quick Claw!"},
     "redcard": {"end": "  {POKEMON} held up its Red Card against {TARGET}!"},
     "rockyhelmet": {"damage": "  {POKEMON} was hurt by the Rocky Helmet!"},
