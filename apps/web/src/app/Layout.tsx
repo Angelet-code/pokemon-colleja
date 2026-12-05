@@ -82,6 +82,12 @@ export function Layout() {
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Outlet />
       </main>
+      <footer className="border-t border-line">
+        <p className="mx-auto max-w-[1440px] px-4 py-3 text-xs text-faint sm:px-6">
+          Proyecto de fans sin ánimo de lucro, sin relación con Nintendo, Game Freak, Creatures ni
+          The Pokémon Company. Pokémon y sus nombres e imágenes son marcas y © de sus propietarios.
+        </p>
+      </footer>
       {backup && <BackupDialog onClose={() => setBackup(false)} />}
     </div>
   );
