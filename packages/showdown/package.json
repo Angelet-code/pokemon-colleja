@@ -2,12 +2,19 @@
   "name": "@colleja/showdown",
   "version": "0.0.0",
   "private": true,
-  "description": "Puente único hacia el simulador de Pokémon Showdown vendorizado (solo Node).",
+  "description": "Puente único hacia el simulador de Pokémon Showdown vendorizado: en Node, su build de CommonJS; en el navegador, el paquete que genera npm run setup.",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "browser": "./src/browser.ts",
+      "default": "./src/index.ts"
+    },
+    "./build-browser": "./scripts/build-browser.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

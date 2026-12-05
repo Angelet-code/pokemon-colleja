@@ -3,9 +3,9 @@
  * arena (random teams) and the team bench (saved teams): the agents come already built, so
  * the engine only needs the `BattleAgent` interface of core (it cannot depend on the bot).
  */
-import { createHash } from 'node:crypto';
 import type { BattleAgent, BattleOptions, PokemonSet, SideId } from '@colleja/core';
 import type { GameMode } from '@colleja/data';
+import { sha256Hex } from './hash';
 import type { ReplayData } from './replay';
 import { playOut } from './runner';
 import { BattleSession } from './session';
@@ -109,7 +109,7 @@ export async function playBotBattle(config: BotBattleConfig): Promise<BotBattleR
     unavailableChoices,
     decisionMs: { p1: p1.ms, p2: p2.ms },
     decisions: { p1: p1.decisions, p2: p2.decisions },
-    fingerprint: createHash('sha256').update(session.inputLog.join('\n')).digest('hex'),
+    fingerprint: sha256Hex(session.inputLog.join('\n')),
   };
   if (error !== undefined) result.error = error;
   if (winner === 'error' || invalidChoices > 0) result.replay = session.exportReplay();

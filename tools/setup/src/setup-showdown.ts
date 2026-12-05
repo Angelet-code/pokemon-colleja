@@ -5,6 +5,7 @@
  *   2. Installs Showdown's own dependencies, skipping install scripts so that optional native
  *      modules (SQLite drivers used only by the Showdown server) are never compiled.
  *   3. Builds `dist/` (CommonJS) and emits type declarations for the modules we consume.
+ *   4. Bundles the simulator for the browser (`packages/showdown/dist/browser.js`, ADR-0030).
  *
  * Idempotent: a stamp file records the commit that was built, so re-runs are no-ops until the
  * pinned commit changes. Pass `--force` to rebuild anyway.
@@ -12,9 +13,10 @@
  * Runs automatically on `npm install` (root `postinstall`) and manually with `npm run setup`.
  */
 import { execFileSync, execSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BROWSER_BUNDLE, buildBrowserBundle } from '@colleja/showdown/build-browser';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const SHOWDOWN_DIR = join(ROOT, 'vendor', 'pokemon-showdown');
@@ -61,13 +63,26 @@ function readStamp(): string | null {
   return existsSync(STAMP_FILE) ? readFileSync(STAMP_FILE, 'utf8').trim() : null;
 }
 
-function main(): void {
+/** Sources of the browser bundle (its shims and its build script). */
+const BROWSER_SOURCES = [
+  join(ROOT, 'packages', 'showdown', 'src', 'browser'),
+  join(ROOT, 'packages', 'showdown', 'scripts'),
+];
+
+function sourcesNewerThan(time: number): boolean {
+  return BROWSER_SOURCES.some((dir) =>
+    readdirSync(dir).some((name) => statSync(join(dir, name)).mtimeMs > time),
+  );
+}
+
+async function main(): Promise<void> {
   log('Sincronizando vendor/pokemon-showdown…');
   syncSubmodule();
 
   const commit = capture('git', ['rev-parse', 'HEAD'], SHOWDOWN_DIR);
   if (!force && readStamp() === commit) {
-    log(`Showdown ${commit.slice(0, 7)} ya está compilado. Nada que hacer.`);
+    log(`Showdown ${commit.slice(0, 7)} ya está compilado.`);
+    await browserBundle(false);
     return;
   }
 
@@ -108,6 +123,20 @@ function main(): void {
 
   writeFileSync(STAMP_FILE, `${commit}\n`);
   log(`Listo: Showdown ${commit.slice(0, 7)} compilado.`);
+  await browserBundle(true);
 }
 
-main();
+/** The browser bundle: rebuilt with Showdown, or when it is missing or older than its sources. */
+async function browserBundle(rebuild: boolean): Promise<void> {
+  if (
+    !rebuild &&
+    existsSync(BROWSER_BUNDLE) &&
+    !sourcesNewerThan(statSync(BROWSER_BUNDLE).mtimeMs)
+  ) {
+    return;
+  }
+  log('Empaquetando Showdown para el navegador…');
+  await buildBrowserBundle();
+}
+
+await main();

@@ -10,6 +10,7 @@ export {
   TimedAgent,
 } from './bot-battle';
 export { type ResolvedFormat, resolveFormat } from './formats';
+export { randomHex, sha256Hex } from './hash';
 export { PERSPECTIVES, type Perspective, splitByPerspective } from './protocol';
 export { REPLAY_VERSION, type ReplayData } from './replay';
 export { AgentError, type DecideOptions, decideFor, type PlayOptions, playOut } from './runner';

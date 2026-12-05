@@ -6,5 +6,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@colleja/showdown": "*"
   }
 }
