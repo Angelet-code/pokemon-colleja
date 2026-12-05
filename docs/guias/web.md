@@ -110,7 +110,7 @@ Reglas:
 2. Añade la ruta en `apps/web/src/app/App.tsx`.
 3. Si necesita datos del servidor:
    - Añade el esquema del cuerpo y el tipo de la respuesta en `packages/protocol/src/rest.ts`.
-   - Añade la ruta en `apps/server/src/routes/`.
+   - Añade la ruta en `packages/service/src/api/` (la usan el servidor y la web estática); solo si necesita Node, en `apps/server/src/routes/` y ocúltala en la web con `HAS_SERVER`.
    - Añade la llamada en `apps/web/src/lib/api.ts`.
    - Tests con `app.inject` en `apps/server/test/`.
 4. Componentes con los bloques de `components/ui.tsx` y los tokens de `styles.css` (ver [Sistema de diseño](#sistema-de-diseño)), que funcionan en los dos temas.

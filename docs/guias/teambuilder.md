@@ -47,7 +47,7 @@ Se guarda en `storage/collection/pc.json`, con los nombres en `export`:
 { "version": 1, "updatedAt": "…", "collection": { "id": "pc", "species": ["gyarados", "golurk"] }, "export": "Gyarados\nGolurk" }
 ```
 
-Piezas: `CollectionContentSchema` (`@colleja/protocol`, `collection.ts`), `FileCollectionRepository` (`apps/server/src/collection/`, una sola colección con id fijo `pc` sobre el repositorio genérico), `routes/collection.ts` y, en la web, `features/collection/` (`CollectionPage` y `collection-store.ts`, que comparten la página y el editor) y `ownedSpeciesOptions` (`features/teams/options.tsx`).
+Piezas: `CollectionContentSchema` (`@colleja/protocol`, `collection.ts`), `FileCollectionRepository` (`apps/server/src/collection/`, una sola colección con id fijo `pc` sobre el repositorio genérico), `api/collection.ts` de `@colleja/service` y, en la web, `features/collection/` (`CollectionPage` y `collection-store.ts`, que comparten la página y el editor) y `ownedSpeciesOptions` (`features/teams/options.tsx`).
 
 | Petición | Respuesta |
 |---|---|
@@ -62,7 +62,8 @@ Tests: `apps/server/test/collection.test.ts` y `apps/web/test/collection.test.ts
 |---|---|
 | `@colleja/core` | `checkTeamIssues`/`checkSetIssues` (problema → miembro y campo), `fitTeamToLimits` (ajusta texto importado) y el resto de utilidades de equipo (`setStatPoint`, `championsStats`, import/export) |
 | `@colleja/protocol` (`teams.ts`) | `PokemonSetSchema`, `TeamSchema`, `TeamContentSchema` (sin id), `TeamIdSchema` y los cuerpos y respuestas de `/api/teams`. Límites estructurales, no legalidad |
-| `apps/server` | `teams/team-repository.ts` (`TeamRepository`, `FileTeamRepository` sobre el repositorio genérico `storage/json-repository.ts`), `teams/team-problems.ts` (`teamProblems`: core y después Showdown), `teams/saved-teams.ts` (resumen e importación, comunes con los rivales) y `routes/teams.ts` |
+| `apps/server` | `teams/team-repository.ts` (`FileTeamRepository` sobre el repositorio genérico `storage/json-repository.ts`; la interfaz `TeamRepository` está en `@colleja/service`) |
+| `packages/service` | `teams.ts` (`teamProblems`: core y después Showdown; resumen e importación, comunes con los rivales) y `api/teams.ts` |
 | `apps/web` (`features/teams/`) | `team-draft.ts` (operaciones puras), `team-editor-store.ts` (borrador, versión guardada, guardar en su destino), `editor-destination.ts` (equipos o rivales), `options.tsx` (opciones de los buscadores), `TeamsPage`, `TeamEditorPage` y `components/` (`MemberList`, `SetEditor`, `StatPointsEditor`, `TextDialogs` y la lista compartida con los rivales: `SavedList`, `SavedCard`, `ImportSavedDialog`) |
 | `apps/web` (`components/`) | `Combobox` (buscador accesible: flechas, Enter, Esc; busca sin acentos en los dos idiomas), `Dialog` y `TypeBadge` |
 

@@ -6,7 +6,7 @@ Simulador de combates de **Pokémon Champions** para practicar en individuales y
 
 ## Estado
 
-✅ Fase 0 (investigación y plan) · ✅ Fase 1 (cimientos) · ✅ Fase 2 (datos) · ✅ Fase 3 (dominio + motor + combate en terminal) · ✅ Fase 4 (bot de 3 niveles, equipos aleatorios, arena) · ✅ Fase 5 (servidor + UI de combate: **MVP**) · ✅ Fase 6 (teambuilder y equipos guardados) · ✅ Fase 7 (rivales guardados) · ✅ Fase 8 (calculadora, replays y explicación del bot) · ✅ Rediseño de la web · ✅ Fase 9 (bot nivel 3 "Experto", ahora el rival por defecto) · ✅ Fase 10 («Calcular» desde el combate, críticos y efectos en la calculadora, replays renombrables, E2E y un nivel 3 más fuerte en individuales) · ✅ Fase 11 (el nivel 3 deduce tus sets y se adapta a tu estilo) · ✅ Fase 12 (banco de pruebas de equipos) · ✅ Fase 13 (nivel 3 el doble de rápido) · ✅ Fase 14 (el nivel 3 piensa en la vista previa y lo enseña en «Pensamiento del bot») · ✅ Fase 15 (el nivel 3 lee los equipos enteros: Espacio Raro, Viento Afín, climas…) · ✅ Fase 16 (te dice por qué esperaba tu salida y por qué eligió la suya) · ✅ Fase 17 (medir en espejo y aprender a valorar posiciones con replays reales) · ✅ Fase 18 (animaciones de combate) · ✅ Fase 19 (el nivel 3 valora con lo aprendido y te dice qué decidió cada jugada) · ✅ Fase 20 (rivales del meta que se actualizan solos y banco contra el meta) · ✅ Fase 21 (la salida no se aprende de replays y apenas importa) · ✅ Fase 22 (el bot supone los sets que se juegan en el ladder) · ✅ Fase 23 (saber qué trae el rival no ayuda al bot: parada en el techo) · ✅ Fase 24 (el bot entiende los movimientos de estado que se juegan: Intercambio, Intimidación, Bromista, Última Palabra…) · ✅ Fase 25 (conocer los sets del rival no ayuda contra el meta: parada en el techo) · ✅ Fase 26 (el bot cuenta los golpes críticos: Puerro, Periscopio, Foco Energía, Dragoaliento…) · ⏭️ Fase 27 (la vista previa trae juntas las piezas de un combo). Ver [CHANGELOG](CHANGELOG.md).
+✅ Fase 0 (investigación y plan) · ✅ Fase 1 (cimientos) · ✅ Fase 2 (datos) · ✅ Fase 3 (dominio + motor + combate en terminal) · ✅ Fase 4 (bot de 3 niveles, equipos aleatorios, arena) · ✅ Fase 5 (servidor + UI de combate: **MVP**) · ✅ Fase 6 (teambuilder y equipos guardados) · ✅ Fase 7 (rivales guardados) · ✅ Fase 8 (calculadora, replays y explicación del bot) · ✅ Rediseño de la web · ✅ Fase 9 (bot nivel 3 "Experto", ahora el rival por defecto) · ✅ Fase 10 («Calcular» desde el combate, críticos y efectos en la calculadora, replays renombrables, E2E y un nivel 3 más fuerte en individuales) · ✅ Fase 11 (el nivel 3 deduce tus sets y se adapta a tu estilo) · ✅ Fase 12 (banco de pruebas de equipos) · ✅ Fase 13 (nivel 3 el doble de rápido) · ✅ Fase 14 (el nivel 3 piensa en la vista previa y lo enseña en «Pensamiento del bot») · ✅ Fase 15 (el nivel 3 lee los equipos enteros: Espacio Raro, Viento Afín, climas…) · ✅ Fase 16 (te dice por qué esperaba tu salida y por qué eligió la suya) · ✅ Fase 17 (medir en espejo y aprender a valorar posiciones con replays reales) · ✅ Fase 18 (animaciones de combate) · ✅ Fase 19 (el nivel 3 valora con lo aprendido y te dice qué decidió cada jugada) · ✅ Fase 20 (rivales del meta que se actualizan solos y banco contra el meta) · ✅ Fase 21 (la salida no se aprende de replays y apenas importa) · ✅ Fase 22 (el bot supone los sets que se juegan en el ladder) · ✅ Fase 23 (saber qué trae el rival no ayuda al bot: parada en el techo) · ✅ Fase 24 (el bot entiende los movimientos de estado que se juegan: Intercambio, Intimidación, Bromista, Última Palabra…) · ✅ Fase 25 (conocer los sets del rival no ayuda contra el meta: parada en el techo) · ✅ Fase 26 (el bot cuenta los golpes críticos: Puerro, Periscopio, Foco Energía, Dragoaliento…) · ✅ Fase 27 (la web pública: todo en el navegador, sin servidor) · ⏭️ Fase 28 (la vista previa trae juntas las piezas de un combo). Ver [CHANGELOG](CHANGELOG.md).
 
 ## Puesta en marcha
 
@@ -58,7 +58,7 @@ El banco en la terminal: tu equipo contra tus rivales guardados (o contra el met
 npm run meta:update
 ```
 
-Actualiza el meta: estadísticas del último mes de Smogon y unos 300 replays nuevos de dobles (unos 5 minutos). Las instantáneas se guardan en `storage/metagame/` ([guía de rivales](docs/guias/rivales.md#meta)).
+Actualiza el meta: estadísticas del último mes de Smogon para los sets y, en dobles, el top 20 de torneos (unos segundos). Las instantáneas se guardan en `storage/metagame/` y la nueva se publica para la web estática ([guía de rivales](docs/guias/rivales.md#meta)).
 
 ```bash
 npm run smoke
@@ -80,7 +80,19 @@ npm run e2e:install
 npm run e2e
 ```
 
-Tests E2E en el navegador con Playwright (el primero descarga Chromium una vez): compila la web y juega los flujos principales contra el servidor real ([guía de herramientas](docs/guias/herramientas.md#tests-e2e-playwright)). La CI los ejecuta en un job aparte.
+Tests E2E en el navegador con Playwright (el primero descarga Chromium una vez): compila la web y juega los flujos principales contra el servidor real y contra la web estática ([guía de herramientas](docs/guias/herramientas.md#tests-e2e-playwright)). La CI los ejecuta en un job aparte.
+
+### La web pública
+
+```bash
+npm run build:static
+```
+
+```bash
+npm run preview:static
+```
+
+Compila la web **sin servidor** (`apps/web/dist/static/`): el motor, el bot y la API se ejecutan en el navegador de cada visitante y lo guardado se queda en su navegador. `preview:static` la sirve en **http://127.0.0.1:4173**. La CI la publica en Cloudflare Pages en cada push a `main` (si están los secretos de Cloudflare). La **copia de seguridad** de la cabecera descarga y restaura todo lo guardado, también para pasar tus equipos de `storage/` a la web pública ([guía de despliegue](docs/guias/despliegue.md)).
 
 ```bash
 npm run data:sprites
@@ -102,7 +114,7 @@ El proyecto avanza por fases. Cada fase pendiente tiene un **brief de traspaso**
   - [Mecánicas de combate](docs/research/02-mecanicas-combate.md)
   - [Stack técnico](docs/research/03-stack-tecnico.md)
   - Anexos: [roster](docs/research/anexos/champions-roster-regmc.md) · [objetos](docs/research/anexos/champions-objetos-regmc.md)
-- Guías: [datos del juego](docs/guias/datos.md) · [combates](docs/guias/combate.md) · [bots](docs/guias/bot.md) · [servidor y web](docs/guias/web.md) · [teambuilder](docs/guias/teambuilder.md) · [rivales](docs/guias/rivales.md) · [herramientas](docs/guias/herramientas.md)
+- Guías: [datos del juego](docs/guias/datos.md) · [combates](docs/guias/combate.md) · [bots](docs/guias/bot.md) · [servidor y web](docs/guias/web.md) · [teambuilder](docs/guias/teambuilder.md) · [rivales](docs/guias/rivales.md) · [herramientas](docs/guias/herramientas.md) · [web pública](docs/guias/despliegue.md)
 - Decisiones de arquitectura: [ADR-0001: motor de combate](docs/adr/0001-motor-de-combate.md) · [ADR-0002: pipeline de datos](docs/adr/0002-pipeline-de-datos.md) · [ADR-0003: sesión de combate](docs/adr/0003-sesion-de-combate.md) · [ADR-0004: bot por simulación](docs/adr/0004-bot-por-simulacion.md) · [ADR-0005: servidor, web y narración](docs/adr/0005-servidor-web-y-narracion.md) · [ADR-0006: equipos guardados y teambuilder](docs/adr/0006-equipos-guardados-y-teambuilder.md) · [ADR-0007: rivales guardados](docs/adr/0007-rivales-guardados.md) · [ADR-0008: herramientas de práctica](docs/adr/0008-herramientas-de-practica.md) · [ADR-0009: sistema de diseño](docs/adr/0009-sistema-de-diseno.md) · [ADR-0010: bot experto con sandbox](docs/adr/0010-bot-experto-con-sandbox.md) · [ADR-0011: nivel 3 con equipo completo](docs/adr/0011-nivel-3-con-equipo-completo.md)
 
 ## Créditos

@@ -40,7 +40,8 @@ Los rivales se guardan en `storage/opponents/<id>.json` (no versionado), legible
 | Pieza | Qué hace |
 |---|---|
 | `@colleja/protocol` (`opponents.ts`) | `OpponentContentSchema` (`TeamContentSchema` + `botLevel`), `SavedOpponentSchema`, los cuerpos y respuestas de `/api/opponents` y `OpponentSummary`. `battle.ts`: `opponent: { kind: 'saved', opponentId }` |
-| `apps/server` | `storage/json-repository.ts` (`FileJsonRepository`, compartido con los equipos), `opponents/opponent-repository.ts`, `teams/saved-teams.ts` (resumen e importación comunes), `routes/opponents.ts` y `BattleManager.rivalTeam` |
+| `apps/server` | `storage/json-repository.ts` (`FileJsonRepository`, compartido con los equipos), `opponents/opponent-repository.ts` |
+| `packages/service` | `teams.ts` (resumen e importación comunes), `api/opponents.ts` y `BattleManager.rivalTeam` (`battles/battle-manager.ts`) |
 | `apps/web` (`features/teams/`) | `editor-destination.ts` (`TEAM_DESTINATION`, `OPPONENT_DESTINATION`), `OpponentsPage`, `components/BotLevelSelect`, y la lista compartida (`SavedList`, `SavedCard`, `ImportSavedDialog`) |
 | `apps/web` (`features/setup/`) | `setup-store.ts` (`opponentKind: 'random' \| 'saved' \| 'team'`, `opponentId`) y `SavedTeamPicker` (sirve para tu equipo y para el rival) |
 | `apps/web` (`lib/use-meta.ts`) | `useMeta()` y `botLevelName()`: los niveles del bot de `GET /api/meta`, pedidos una vez |
@@ -102,7 +103,8 @@ Las instantáneas se guardan en `storage/metagame/<mes>-<corte>.json`, una por m
 |---|---|
 | `@colleja/metagame` (solo Node) | `smogon.ts` (estadísticas), `replay-fetch.ts` y `replay-store.ts` (replays y su vista previa), `sets.ts` (`UsageIndex`, `buildSet`), `priors.ts` (`buildSetPriors`: los sets que se juegan con su peso), `teams.ts` (`clusterTeams`, `teammateTeams`, `buildTeam`), `tournaments.ts` (`TOURNAMENT_TEAMS`: el top de torneos), `naming.ts`, `snapshot.ts` (`buildSnapshot`, puro y determinista), `store.ts` (`FileMetagameStore`, el único que escribe `storage/metagame/`) y `update.ts` (`updateMetagame`) |
 | `@colleja/protocol` (`metagame.ts`) | `MetagameSnapshotSchema`, `MetagameTeamSchema` y las respuestas. `battle.ts`: `opponent: { kind: 'metagame', snapshotId, teamId }` |
-| `apps/server` | `metagame/metagame-manager.ts` (actualización en segundo plano, una a la vez; último mes cacheado) y `routes/metagame.ts` |
+| `apps/server` | `metagame/metagame-manager.ts` (actualización en segundo plano, una a la vez; último mes cacheado) y `routes/metagame.ts` (`/latest` y `/update`, solo con servidor) |
+| `packages/service` | `metagame.ts` (`MetagameCatalog`) y `api/metagame.ts` (listar, ver y copiar equipos; también en la web estática, con el meta publicado) |
 | `apps/web` | `features/teams/MetagameSection.tsx`, la página `/meta` y el rival «Meta» del inicio |
 | `tools/metagame` | `npm run meta:update` |
 

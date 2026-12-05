@@ -17,11 +17,11 @@ Una compilación estática de la web (`npm run build:static`) que se pueda servi
 
 ## Diseño recomendado
 
-1. **`@colleja/showdown` para el navegador.** `npm run setup` genera además `packages/showdown/browser-dist/showdown.js` (esbuild, ESM, no versionado) con las reglas de la prueba. El paquete expone una entrada `browser` (condición de `exports`) con los mismos nombres. Sigue siendo el único que toca `vendor/`.
+1. **`@colleja/showdown` para el navegador.** `npm run setup` genera además `packages/showdown/dist/browser.js` (esbuild, ESM, no versionado) con las reglas de la prueba. El paquete expone una entrada `browser` (condición de `exports`) con los mismos nombres. Sigue siendo el único que toca `vendor/`.
 2. **`engine` sin `node:*`.** SHA-256 propio (con test contra `node:crypto`) y `crypto.getRandomValues`. Mismas huellas.
 3. **`@colleja/service`** (nuevo, apto para navegador): la API como un **router sin framework** (`handleApi(request) → response`), los repositorios como interfaz (con uno en memoria), `BattleManager`, `BattleRoom` y la conexión de un jugador (`BattleConnection`, lo que hoy hace el WebSocket). El servidor de Fastify delega en él; el banco y «Actualizar meta» se quedan en el servidor.
 4. **La web elige el modo al compilar** (`VITE_BACKEND=server|browser`): `lib/api.ts` y `BattleSocket` tienen dos transportes. En `browser`, un worker (`src/backend/`) ejecuta `@colleja/service` con repositorios en **IndexedDB** y el meta publicado. Sin banco ni «Actualizar meta».
-5. **El meta publicado**, versionado (`packages/metagame/published/`): `meta:update` lo escribe; la web estática lo sirve como JSON. En «Rivales», el visitante ve el **top actual** (solo lectura) y **sus rivales**.
+5. **El meta publicado**, versionado (hecho en `apps/web/public/data/metagame.json`): `meta:update` lo escribe; la web estática lo sirve como JSON. En «Rivales», el visitante ve el **top actual** (solo lectura) y **sus rivales**.
 6. **Copia de seguridad**: exportar e importar todo lo guardado en un fichero (y llevar lo de `storage/` a la web pública).
 7. **Despliegue**: `npm run build:static` (sprites incluidos, redirección SPA) y un job de la CI que publica en Cloudflare Pages en cada push a `main`.
 

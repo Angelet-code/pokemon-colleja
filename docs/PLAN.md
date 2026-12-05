@@ -72,10 +72,10 @@ Documentación de soporte:
 ```
 pokemon-colleja-simulator/
 ├─ apps/
-│  ├─ web/                 # ✅ React + Vite: inicio, combate (con animaciones: ADR-0020), teambuilder, rivales, banco, calculadora, replays y galería de animaciones (sistema de diseño: ADR-0009)
-│  └─ server/              # ✅ Node + Fastify + WebSocket: combates contra el bot, API REST, lo guardado, la calculadora y el banco
+│  ├─ web/                 # ✅ React + Vite: inicio, combate (con animaciones: ADR-0020), teambuilder, rivales, banco, calculadora, replays y galería de animaciones (sistema de diseño: ADR-0009). Con `build:static`, la web pública: la lógica en un worker (`src/backend/`) e IndexedDB (ADR-0030)
+│  └─ server/              # ✅ Node + Fastify + WebSocket: `@colleja/service` con lo guardado en ficheros, más el banco y «Actualizar meta»
 ├─ packages/
-│  ├─ showdown/            # ✅ Puente único y tipado hacia vendor/pokemon-showdown (Node-only)
+│  ├─ showdown/            # ✅ Puente único y tipado hacia vendor/pokemon-showdown (Node y, con la condición `browser`, un paquete de esbuild para el navegador: ADR-0030)
 │  ├─ core/                # ✅ Dominio puro: tipos, stats (SP), import/export, elecciones, vista del combate, agentes
 │  ├─ data/                # ✅ JSON generados + i18n (es/en) + sets estándar + overrides (apto para navegador)
 │  ├─ engine/              # ✅ BattleSession sobre Battle de Showdown: validación, perspectivas, rebobinado, replays, sandbox (forks sin información oculta) y combate entre bots
@@ -84,18 +84,19 @@ pokemon-colleja-simulator/
 │  ├─ bot/                 # ✅ Bots: aleatorio, agresivo (daño esperado), táctico (simulación) y experto (búsqueda con el sandbox, cadena de equipo completo, deducción de sets y estilo del rival), con @smogon/calc; el experto también predice tu vista previa, lee los equipos enteros (arquetipos) y explica las salidas simulándolas 2 contra 2; `learning/`: factores de partida y valoración aprendida de replays, que el experto usa en dobles y con la que explica lo que decidió
 │  ├─ teamgen/             # ✅ Generador de equipos aleatorios legales a partir de sets estándar
 │  ├─ narration/           # ✅ Log del combate en español/inglés con las plantillas de Showdown (web y CLI)
-│  └─ protocol/            # ✅ Esquemas zod de los mensajes cliente↔servidor (compartidos)
+│  ├─ protocol/            # ✅ Esquemas zod de los mensajes cliente↔servidor (compartidos)
+│  └─ service/             # ✅ La API (router sin framework), los repositorios como interfaz y las salas de combate: la usan el servidor y el worker de la web estática (apto para navegador, ADR-0030)
 ├─ tools/
 │  ├─ setup/               # ✅ Prepara el submódulo de Showdown (deps + build + tipos), idempotente
 │  ├─ smoke/               # ✅ Combates headless deterministas entre bots aleatorios
 │  ├─ data-pipeline/       # ✅ Genera packages/data desde Showdown + PokeAPI y descarga sprites
 │  ├─ arena/               # ✅ Torneos bot contra bot con equipos aleatorios o tus rivales (`npm run arena`: % de victorias, tiempos, fallos) y velocidad con huellas de decisiones (`npm run arena:perf`)
 │  ├─ ladder/              # ✅ Replays públicos de dobles (`npm run ladder:fetch`), posiciones con sus factores, entrenamiento y prueba de la valoración aprendida
-│  ├─ metagame/            # ✅ `npm run meta:update`: actualiza la instantánea del meta
+│  ├─ metagame/            # ✅ `npm run meta:update`: actualiza la instantánea del meta y la publica para la web estática (`meta:publish`)
 │  ├─ bench/               # ✅ Banco de pruebas en terminal (`npm run bench`, criba con `--screen`) y matriz de daño (`npm run bench:calc`)
 │  ├─ cli/                 # ✅ Combate en terminal contra el bot (`npm run play`)
 │  ├─ dev/                 # ✅ `npm run dev`: servidor + Vite a la vez
-│  └─ e2e/                 # ✅ Tests E2E con Playwright (`npm run e2e`, fuera del check; job propio en la CI)
+│  └─ e2e/                 # ✅ Tests E2E con Playwright (`npm run e2e`, fuera del check; job propio en la CI): proyectos `chromium` (servidor) y `static` (web estática)
 ├─ vendor/
 │  └─ pokemon-showdown/    # Submódulo git fijado a un commit concreto
 ├─ datasets/               # Replays descargados y sus posiciones (no versionados; `npm run ladder:*`)
@@ -116,7 +117,13 @@ graph LR
   narration --> core
   narration --> data
   protocol --> core
+  web -.->|solo el worker| service[packages/service]
   server[apps/server] --> protocol
+  server --> service
+  service --> engine
+  service --> bot
+  service --> teamgen
+  service --> protocol
   server --> engine
   server --> bot
   server --> teamgen
@@ -260,6 +267,7 @@ El adaptador **valida siempre** los dos equipos con `TeamValidator` antes de cre
 
 - `storage/teams/*.json` ✅ (fase 6), `storage/opponents/*.json` ✅ (fase 7), `storage/replays/*.json` ✅ (fase 8, solo los que el usuario guarda) y `storage/bench/*.json` ✅ (fase 12, cada banco terminado o cancelado, con los equipos tal como estaban), todos legibles y editables a mano. Cada equipo y cada rival incluye también su export de Showdown.
 - Acceso a través de interfaces `TeamRepository` ✅, `OpponentRepository` ✅, `ReplayRepository` ✅ y `BenchRepository` ✅, todas sobre el repositorio genérico `FileJsonRepository` (un fichero por elemento, escritura atómica, ids seguros: [ADR-0006](adr/0006-equipos-guardados-y-teambuilder.md), [ADR-0007](adr/0007-rivales-guardados.md)). La implementación inicial usa el sistema de archivos y puede pasar a SQLite si el proyecto crece.
+- En la web pública, lo mismo en **IndexedDB** del navegador de cada visitante (`IndexedDbRepository`, misma interfaz y mismos esquemas), con copia de seguridad en un fichero (`/api/backup`, [ADR-0030](adr/0030-web-estatica-con-motor-en-el-navegador.md)).
 - Un rival guardado es un equipo más su dificultad (`botLevel`); las opciones de práctica no se guardan con él.
 - Un equipo guardado puede ser un **borrador ilegal**: la legalidad se informa siempre y solo se exige para combatir.
 
@@ -373,10 +381,11 @@ Tamaños orientativos: S (pocas sesiones) · M · L.
 | **24. Movimientos de estado del nivel 2** ✅ | M | Que el nivel 2 (y el 3) entienda los movimientos de estado que se juegan: Intercambio con Intimidación, Bromista, Última Palabra, Vasta Guardia, climas… ([brief](fases/fase-24.md), [ADR-0026](adr/0026-movimientos-de-estado-del-nivel-2.md)) | ✅ Empate con el nivel 3 de antes con equipos del meta (49,2 y 50,2 %) y 51,8 % con los equipos de Intercambio del usuario; el bot ya usa Intercambio. Activado (decisión del usuario) |
 | **25. Cuánto falta en los sets del rival** ✅ | M | Techo de conocer los sets exactos del rival frente a los del meta y, si lo hay, mejorar la deducción ([brief](fases/fase-25.md), [ADR-0027](adr/0027-techo-de-los-sets-del-rival.md)) | ✅ Parada en el techo: ≈ 0 con equipos del meta (51,2 y 49,7 %) y ≈ +5 con los rivales guardados (55,3 %); la deducción no cambia (decisión del usuario) |
 | **26. Golpes críticos** ✅ | S | Que el nivel 2 (y el 3) cuente la probabilidad de crítico (índice del movimiento, Puerro, Periscopio, Afortunado, Foco Energía, Dragoaliento) y juegue Foco Energía y Dragoaliento ([brief](fases/fase-26.md), [ADR-0028](adr/0028-golpes-criticos.md)) | ✅ Empate con el nivel 3 de antes (50,7 y 49,8 % con el meta, 49,8 % con equipos de críticos, 50,7 % en individuales): modelo más fiel sin coste. Activado (decisión del usuario) |
-| **27. La vista previa trae juntas las piezas de un combo** ⏭️ | M | Que el nivel 3 en dobles traiga juntos a los Pokémon de un combo (Intercambio con doble Intimidación…) valorando grupos con las parejas simuladas ([brief](fases/fase-27.md)) | — |
+| **27. La web pública, sin servidor** ✅ | M | La web en internet: motor, bot y API en un Web Worker, lo guardado en el navegador, compilación estática y despliegue en Cloudflare Pages; en local, el servidor de siempre con la misma lógica ([brief](fases/fase-27.md), [ADR-0030](adr/0030-web-estatica-con-motor-en-el-navegador.md), [guía](guias/despliegue.md)) | ✅ Mismas huellas en el navegador y en Node; nivel 3 ≈ 180 ms por decisión; ≈ 0,9 MB con brotli |
+| **28. La vista previa trae juntas las piezas de un combo** ⏭️ | M | Que el nivel 3 en dobles traiga juntos a los Pokémon de un combo (Intercambio con doble Intimidación…) valorando grupos con las parejas simuladas ([brief](fases/fase-28.md)) | — |
 | **Futuro** | — | Modo clásico IV/EV/Tera, PWA/móvil, PvP, elegir 4 de 6 (medir antes su techo) | — |
 
-**MVP = fases 1–5** ✅. Con la fase 6 ✅ los equipos se crean y guardan en el navegador, y con la 7 ✅ también los rivales: la experiencia que pediste está completa. Con la 8 ✅ llegan las herramientas para aprender de cada combate, con la 9 ✅ un rival más fuerte con la 10 ✅ se pulen las herramientas y el rival mira los dos equipos enteros, con la 11 ✅ el rival deduce tus sets y se adapta a tu estilo, con la 12 ✅ el banco de pruebas mide tu equipo contra tus rivales con la 13 ✅ el nivel 3 piensa el doble de rápido, con la 14 ✅ piensa ya en la vista previa y te lo enseña con la 15 ✅ lee los equipos enteros (Espacio Raro, Viento Afín, climas…) y con la 16 ✅ te dice por qué esperaba tu salida y por qué eligió la suya. Con la 17 ✅ cambia de método y aprende a valorar posiciones con partidas reales de Champions, y con la 19 ✅ el nivel 3 juega con esa valoración y te dice qué decidió cada jugada. Con la 20 ✅ los rivales del meta se actualizan solos y el banco mide tu equipo contra el meta real. Con la 21 ✅ se comprobó que la salida no se aprende de replays y apenas importa para el bot, y con la 22 ✅ el bot supone los sets que se juegan en el ladder y gana ≈ 5–9 puntos al de antes. Con la 23 ✅ se midió que saber qué trae el rival tampoco le sirve, y con la 24 ✅ el bot entiende los movimientos de estado que se juegan (Intercambio, Intimidación, Bromista…) y sabe jugar equipos de combos. Con la 25 ✅ se midió que, contra el meta, conocer los sets del rival tampoco le sirve. Con la 26 ✅ el bot cuenta los golpes críticos (Puerro, Periscopio, Foco Energía, Dragoaliento…) y el banco valora bien los equipos que viven de ellos. Lo siguiente: que la vista previa traiga juntas las piezas de un combo ([fase 27](fases/fase-27.md)).
+**MVP = fases 1–5** ✅. Con la fase 6 ✅ los equipos se crean y guardan en el navegador, y con la 7 ✅ también los rivales: la experiencia que pediste está completa. Con la 8 ✅ llegan las herramientas para aprender de cada combate, con la 9 ✅ un rival más fuerte con la 10 ✅ se pulen las herramientas y el rival mira los dos equipos enteros, con la 11 ✅ el rival deduce tus sets y se adapta a tu estilo, con la 12 ✅ el banco de pruebas mide tu equipo contra tus rivales con la 13 ✅ el nivel 3 piensa el doble de rápido, con la 14 ✅ piensa ya en la vista previa y te lo enseña con la 15 ✅ lee los equipos enteros (Espacio Raro, Viento Afín, climas…) y con la 16 ✅ te dice por qué esperaba tu salida y por qué eligió la suya. Con la 17 ✅ cambia de método y aprende a valorar posiciones con partidas reales de Champions, y con la 19 ✅ el nivel 3 juega con esa valoración y te dice qué decidió cada jugada. Con la 20 ✅ los rivales del meta se actualizan solos y el banco mide tu equipo contra el meta real. Con la 21 ✅ se comprobó que la salida no se aprende de replays y apenas importa para el bot, y con la 22 ✅ el bot supone los sets que se juegan en el ladder y gana ≈ 5–9 puntos al de antes. Con la 23 ✅ se midió que saber qué trae el rival tampoco le sirve, y con la 24 ✅ el bot entiende los movimientos de estado que se juegan (Intercambio, Intimidación, Bromista…) y sabe jugar equipos de combos. Con la 25 ✅ se midió que, contra el meta, conocer los sets del rival tampoco le sirve. Con la 26 ✅ el bot cuenta los golpes críticos (Puerro, Periscopio, Foco Energía, Dragoaliento…) y el banco valora bien los equipos que viven de ellos. Con la 27 ✅ la web se puede publicar en internet sin servidor: todo corre en el navegador de cada visitante. Lo siguiente: que la vista previa traiga juntas las piezas de un combo ([fase 28](fases/fase-28.md)).
 
 ---
 
@@ -426,7 +435,8 @@ Las mecánicas en sí **no se re-testean**: son responsabilidad del motor (Showd
 | El sandbox usa la serialización interna de Showdown (`toJSON`/`fromJSON`) y borra campos del estado por nombre | Aislado en `engine/src/sandbox.ts` y cubierto por tests (incluido uno de invariancia frente a lo oculto). Revisarlo al actualizar Showdown |
 | `@smogon/calc` puede ir por detrás de nuestro commit de Showdown | Test de contraste con el motor (stats de todos los sets estándar y daño real). Si falla tras actualizar Showdown, revisar antes de actualizar la calculadora |
 | VPN ocasional del usuario (Sophos) que bloquea webs de Pokémon | Los scripts usan solo npm y GitHub. Si una web falla, comprobar si la VPN está activa |
-| Licencias: el arte es © Nintendo/TPC, y los sets de Smogon tienen copyright | Uso personal, assets fuera de git, sets base desde el repo MIT de Showdown |
+| Licencias: el arte es © Nintendo/TPC, y los sets de Smogon tienen copyright | Uso personal, assets fuera de git, sets base desde el repo MIT de Showdown. **La web pública sí sirve los sprites** (fase 27): proyecto no comercial con el aviso de marcas; si llegara una reclamación, `build:static` sin sprites deja la web en texto |
+| La web pública ejecuta todo en el navegador del visitante: lo guardado se pierde si borra los datos del sitio, y el equipo del bot se ve con las herramientas de desarrollador | Copia de seguridad en un fichero (`/api/backup`); lo del bot, aceptado para una herramienta de práctica ([ADR-0030](adr/0030-web-estatica-con-motor-en-el-navegador.md)) |
 | Crecimiento del alcance | MVP cerrado (fases 1–5) y el resto planificado por fases |
 | Fidelidad en casos raros de Champions | Depende de la investigación de Showdown. Reportar o parchear vía overrides si hiciera falta |
 

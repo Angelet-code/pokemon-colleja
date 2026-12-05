@@ -60,6 +60,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 - Con `npm run dev`, abrir la web en el puerto del servidor (3001) mostraba `apps/web/dist`, una compilación que podía ser vieja (por ejemplo, con los iconos Gen 8 pixelados en lugar de los renders de Champions). Ahora el servidor de desarrollo redirige las páginas a Vite (`WEB_DEV_URL`, que pone `npm run dev`).
 
+### Fase 27 — La web pública, sin servidor (2026-12-05)
+
+El usuario quiere la web en internet, con su dominio y abierta a cualquiera. Decidió: los datos de cada visitante **en su navegador**, el **banco fuera** de la versión pública y, tras una prueba que salió bien, **todo en el navegador** con alojamiento estático (Cloudflare Pages); en su PC, **dos modos con la misma lógica** ([ADR-0030](docs/adr/0030-web-estatica-con-motor-en-el-navegador.md), [guía](docs/guias/despliegue.md)).
+
+- **Showdown en el navegador**: `npm run setup` genera además `packages/showdown/dist/browser.js` con esbuild (los `require` dinámicos de datos, formatos y textos salen de una tabla estática, `lib` solo con `Streams` y `Utils`, todos los nombres de mod y `keepNames` porque el serializador escribe nombres de clase). `@colleja/showdown` lo expone con la condición `browser` de `exports` y sigue siendo el único que toca `vendor/`. **Mismas huellas** que en Node (10 combates de nivel 3 contra 2); el nivel 3 decide en ≈ 180 ms en dobles; ≈ 0,9 MB con brotli.
+- **`engine` sin `node:*`**: SHA-256 propio (`sha256Hex`, con test contra `node:crypto`) y `crypto.getRandomValues`.
+- **`@colleja/service`** (nuevo, apto para navegador): la API como un router sin framework (`createApi`), los repositorios como interfaz (`SavedStorage`, `MemoryRepository`), `BattleManager`, `BattleRoom` y `BattleConnection` (lo que hacía el WebSocket). El servidor de Fastify delega en él; el banco y «Actualizar meta» se quedan en el servidor.
+- **`npm run build:static`** (`apps/web/dist/static/`): la web con su lógica en un **Web Worker** (`apps/web/src/backend/`), lo guardado en **IndexedDB** y el meta publicado (`apps/web/public/data/metagame.json`, `npm run meta:publish`; `meta:update` también lo publica). Sin banco ni «Actualizar meta». Copia los sprites y escribe `_redirects`. `npm run preview:static` la sirve en http://127.0.0.1:4173.
+- **Copia de seguridad** (botón de la cabecera, en los dos modos): `GET`/`POST /api/backup` descarga equipos, rivales, replays y PC de Bill en un JSON y lo restaura con los mismos ids y fechas. Sirve también para llevar lo de `storage/` a la web pública.
+- Una lista de rivales vacía enlaza a **«Equipos del meta»** (`/meta`).
+- **E2E**: proyecto `static` de Playwright contra la web estática (flujos, calculadora, animaciones y `static.spec.ts`).
+- **Despliegue**: job `deploy` de la CI a Cloudflare Pages en cada push a `main`, tras `check` y `e2e` (secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`; sin ellos, avisa y no despliega).
+- La vista previa con las piezas de un combo pasa a la [fase 28](docs/fases/fase-28.md).
+
 ### Fase 26 — Golpes críticos (2026-11-01)
 
 [ADR-0028](docs/adr/0028-golpes-criticos.md), [brief](docs/fases/fase-26.md), [guía del bot](docs/guias/bot.md#qué-modela-la-simulación-nivel-2). La vista previa con las piezas de un combo pasa a la [fase 27](docs/fases/fase-27.md).
