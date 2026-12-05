@@ -37,6 +37,6 @@ export class FileBenchRepository
   }
 
   save(id: string, content: BenchContent): Promise<StoredBench> {
-    return this.write({ ...content, id });
+    return this.put({ ...content, id });
   }
 }

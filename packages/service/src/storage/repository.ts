@@ -23,6 +23,8 @@ export interface Repository<K extends string, T extends { id: string }, C> {
   update(id: string, content: C): Promise<Stored<K, T> | null>;
   /** `false` if it did not exist. */
   delete(id: string): Promise<boolean>;
+  /** Writes an item with its own id, created or replaced (restoring a backup keeps its date). */
+  put(item: C & { id: string }, updatedAt?: string): Promise<Stored<K, T>>;
 }
 
 /** What is stored and how its records look (a file, a database row…). */
@@ -69,13 +71,15 @@ export class MemoryRepository<K extends string, T extends { id: string }, C exte
     return this.items.delete(id);
   }
 
-  /** Writes an item with its own id (e.g. the only collection). */
-  async put(candidate: C & { id: string }): Promise<Stored<K, T>> {
+  async put(candidate: C & { id: string }, updatedAt?: string): Promise<Stored<K, T>> {
     if (!SavedIdSchema.safeParse(candidate.id).success) {
       throw new Error(`Id no válido: "${candidate.id}".`);
     }
     const item = this.format.schema.parse(candidate);
-    const stored = { [this.format.key]: item, updatedAt: this.now().toISOString() } as Stored<K, T>;
+    const stored = {
+      [this.format.key]: item,
+      updatedAt: updatedAt ?? this.now().toISOString(),
+    } as Stored<K, T>;
     this.items.set(item.id, stored);
     return stored;
   }

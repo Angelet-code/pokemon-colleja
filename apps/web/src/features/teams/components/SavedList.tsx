@@ -55,6 +55,7 @@ export function SavedListLayout({
   newLabel,
   listLabel,
   empty,
+  emptyAction,
   list,
   actions,
   renderImport,
@@ -69,6 +70,8 @@ export function SavedListLayout({
   /** Accessible name of the list. */
   listLabel: string;
   empty: string;
+  /** Under the empty message (e.g. where to find some). */
+  emptyAction?: ReactNode;
   list: SavedList<TeamSummary>;
   /** More buttons before "Importar". */
   actions?: ReactNode;
@@ -104,7 +107,7 @@ export function SavedListLayout({
 
       {list.error && <Notice tone="warn" title={list.error} />}
       {list.items === null && !list.error && <Loading />}
-      {list.items?.length === 0 && <Empty>{empty}</Empty>}
+      {list.items?.length === 0 && <Empty action={emptyAction}>{empty}</Empty>}
 
       {count > 0 && (
         <ul

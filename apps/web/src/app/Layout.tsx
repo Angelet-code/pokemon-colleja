@@ -1,7 +1,9 @@
 import { meta } from '@colleja/data';
+import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
-import { IconMoon, IconSun } from '../components/icons';
+import { IconMoon, IconSave, IconSun } from '../components/icons';
 import { IconButton, Segmented } from '../components/ui';
+import { BackupDialog } from '../features/backup/BackupDialog';
 import { HAS_SERVER } from '../lib/backend';
 import { useSettings } from '../stores/settings';
 
@@ -20,6 +22,7 @@ export function Layout() {
   const toggleTheme = useSettings((state) => state.toggleTheme);
   const namesLocale = useSettings((state) => state.namesLocale);
   const setNamesLocale = useSettings((state) => state.setNamesLocale);
+  const [backup, setBackup] = useState(false);
 
   return (
     <div className="flex min-h-full flex-col">
@@ -64,6 +67,9 @@ export function Layout() {
                 { value: 'en', label: 'EN', title: 'Nombres en inglés' },
               ]}
             />
+            <IconButton label="Copia de seguridad" onClick={() => setBackup(true)}>
+              <IconSave />
+            </IconButton>
             <IconButton
               label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
               onClick={toggleTheme}
@@ -76,6 +82,7 @@ export function Layout() {
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Outlet />
       </main>
+      {backup && <BackupDialog onClose={() => setBackup(false)} />}
     </div>
   );
 }

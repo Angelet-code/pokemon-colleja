@@ -8,11 +8,11 @@
 import type { GameMode } from '@colleja/data';
 import type { BotLevelValue, OpponentSummary, TeamSummary } from '@colleja/protocol';
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Dialog } from '../../components/Dialog';
 import { IconCopy } from '../../components/icons';
 import { PokemonIcon } from '../../components/PokemonIcon';
-import { Button, Loading, Notice, Segmented } from '../../components/ui';
+import { Button, buttonClass, Loading, Notice, Segmented } from '../../components/ui';
 import { api } from '../../lib/api';
 import { botLevelName, useMeta } from '../../lib/use-meta';
 import { useSetup } from '../setup/setup-store';
@@ -83,6 +83,11 @@ export function OpponentsPage() {
       listLabel="Rivales guardados"
       empty={
         mode === 'singles' ? 'No tienes rivales de individuales.' : 'No tienes rivales de dobles.'
+      }
+      emptyAction={
+        <Link to="/meta" className={buttonClass()}>
+          Equipos del meta
+        </Link>
       }
       list={shown}
       actions={

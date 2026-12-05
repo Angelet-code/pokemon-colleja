@@ -2,6 +2,8 @@
  * `@colleja/protocol`: messages between the web app and the server (PLAN §3.6), as zod
  * schemas plus inferred types. Browser-safe: shared by `apps/web` and `apps/server`.
  */
+
+export * from './backup';
 export * from './battle';
 export * from './bench';
 export * from './calc';

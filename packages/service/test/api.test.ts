@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs';
 import type {
+  Backup,
+  CollectionResponse,
   ListOpponentsResponse,
   ListTeamsResponse,
   MetagameSnapshot,
+  RestoreBackupResponse,
   TeamResponse,
 } from '@colleja/protocol';
 import { describe, expect, it } from 'vitest';
@@ -117,5 +120,51 @@ describe('API without a network', () => {
     expect(copied.status).toBe(201);
     const opponents = await router.handle({ method: 'GET', path: '/api/opponents' });
     expect((opponents.body as ListOpponentsResponse).opponents).toHaveLength(1);
+  });
+
+  it('backs up everything and restores it elsewhere, keeping ids and dates', async () => {
+    const source = api();
+    const created = await source.handle({
+      method: 'POST',
+      path: '/api/teams/import',
+      body: { name: 'Copia', mode: 'doubles', text: TEAM_TEXT },
+    });
+    const team = (created.body as TeamResponse).team;
+    await source.handle({
+      method: 'PUT',
+      path: '/api/collection',
+      body: { collection: { species: ['incineroar', 'garchomp'] } },
+    });
+    const backup = (await source.handle({ method: 'GET', path: '/api/backup' })).body as Backup;
+    expect(backup.teams.map((entry) => entry.team.id)).toEqual([team.id]);
+    // A JSON file in between, as the user downloads it.
+    const file = JSON.parse(JSON.stringify(backup)) as unknown;
+
+    const target = api();
+    const restored = await target.handle({ method: 'POST', path: '/api/backup', body: file });
+    expect(restored.body).toEqual({
+      teams: 1,
+      opponents: 0,
+      replays: 0,
+      collection: true,
+    } satisfies RestoreBackupResponse);
+    const again = (await target.handle({ method: 'GET', path: '/api/backup' })).body as Backup;
+    expect(again.teams).toEqual(backup.teams);
+    const collection = await target.handle({ method: 'GET', path: '/api/collection' });
+    expect((collection.body as CollectionResponse).collection.species).toEqual([
+      'garchomp',
+      'incineroar',
+    ]);
+
+    // Restoring twice replaces, never duplicates; a broken file changes nothing.
+    await target.handle({ method: 'POST', path: '/api/backup', body: file });
+    const broken = await target.handle({
+      method: 'POST',
+      path: '/api/backup',
+      body: { ...backup, teams: [{ team: { id: 'x' }, updatedAt: '' }] },
+    });
+    expect(broken.status).toBe(400);
+    const list = await target.handle({ method: 'GET', path: '/api/teams' });
+    expect((list.body as ListTeamsResponse).teams).toHaveLength(1);
   });
 });

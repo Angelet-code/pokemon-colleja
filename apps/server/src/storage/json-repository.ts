@@ -74,12 +74,12 @@ export class FileJsonRepository<K extends string, T extends { id: string }, C ex
   }
 
   async create(content: C): Promise<Stored<K, T>> {
-    return this.write({ ...content, id: randomUUID() });
+    return this.put({ ...content, id: randomUUID() });
   }
 
   async update(id: string, content: C): Promise<Stored<K, T> | null> {
     if (!(await this.get(id))) return null;
-    return this.write({ ...content, id });
+    return this.put({ ...content, id });
   }
 
   async delete(id: string): Promise<boolean> {
@@ -95,15 +95,15 @@ export class FileJsonRepository<K extends string, T extends { id: string }, C ex
   }
 
   /** Atomic write: a temporary file in the same folder, then a rename over the old one. */
-  protected async write(candidate: C & { id: string }): Promise<Stored<K, T>> {
+  async put(candidate: C & { id: string }, updatedAt?: string): Promise<Stored<K, T>> {
     const path = this.pathOf(candidate.id);
     if (!path) throw new Error(`Id no válido: "${candidate.id}".`);
     // Never write what `readFile` would later refuse (the item would silently disappear).
     const item = this.format.schema.parse(candidate);
-    const updatedAt = this.now().toISOString();
+    const date = updatedAt ?? this.now().toISOString();
     const file = {
       version: this.format.version,
-      updatedAt,
+      updatedAt: date,
       [this.format.key]: item,
       ...(this.format.toExport ? { export: this.format.toExport(item) } : {}),
     };
@@ -116,7 +116,7 @@ export class FileJsonRepository<K extends string, T extends { id: string }, C ex
       await rm(temporary, { force: true });
       throw error;
     }
-    return this.stored(item, updatedAt);
+    return this.stored(item, date);
   }
 
   private async readFile(path: string, id: string): Promise<Stored<K, T> | null> {

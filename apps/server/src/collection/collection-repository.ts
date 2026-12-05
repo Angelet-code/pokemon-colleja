@@ -32,6 +32,6 @@ export class FileCollectionRepository
   }
 
   save(content: CollectionContent): Promise<StoredCollection> {
-    return this.write({ ...content, id: COLLECTION_ID });
+    return this.put({ ...content, id: COLLECTION_ID });
   }
 }

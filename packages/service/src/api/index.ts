@@ -4,6 +4,7 @@ import { meta } from '@colleja/data';
 import type { MetaResponse } from '@colleja/protocol';
 import type { MetagameCatalog } from '../metagame';
 import type { SavedStorage } from '../storage/records';
+import { addBackupRoutes } from './backup';
 import { addCalcRoutes } from './calc';
 import { addCollectionRoutes } from './collection';
 import { addMetagameRoutes } from './metagame';
@@ -29,5 +30,6 @@ export function createApi(storage: SavedStorage, metagame: MetagameCatalog): Api
   addCalcRoutes(router);
   addCollectionRoutes(router, storage.collection);
   addMetagameRoutes(router, metagame, storage.opponents);
+  addBackupRoutes(router, storage);
   return router;
 }

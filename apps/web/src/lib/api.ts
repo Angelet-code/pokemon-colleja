@@ -5,6 +5,7 @@
 import {
   API_PREFIX,
   type ApiError,
+  type Backup,
   type BenchResponse,
   type BotLevelValue,
   type CalcRequest,
@@ -27,6 +28,7 @@ import {
   type OpponentResponse,
   type RandomTeamResponse,
   type ReplayResponse,
+  type RestoreBackupResponse,
   type StartBenchRequest,
   type StartBenchResponse,
   type TeamContent,
@@ -144,6 +146,11 @@ export const api = {
     request<ReplayResponse>(`/replays/${encodeURIComponent(id)}`, json('PATCH', { name })),
   deleteReplay: (id: string) =>
     request<void>(`/replays/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  // Backup of everything saved
+  backup: () => request<Backup>('/backup'),
+  restoreBackup: (backup: unknown) =>
+    request<RestoreBackupResponse>('/backup', json('POST', backup)),
 
   // Team bench (progress on the bench WebSocket)
   startBench: (body: StartBenchRequest) =>
