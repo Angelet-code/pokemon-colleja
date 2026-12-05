@@ -99,6 +99,8 @@ export async function buildBrowserBundle(): Promise<void> {
     },
     plugins: [browserPlugin],
     logLevel: 'warning',
+    // Showdown's own data repeats some keys (the last one wins, as in Node): not ours to fix.
+    logOverride: { 'duplicate-object-key': 'silent' },
   });
 }
 
