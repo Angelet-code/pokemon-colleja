@@ -2,6 +2,12 @@
 
 La web pública es la misma app compilada **sin servidor**: el motor de Showdown, el bot y la API se ejecutan en un Web Worker del navegador de cada visitante, y lo que guarda se queda en **su navegador** (IndexedDB). Se sirve como ficheros estáticos desde Cloudflare Pages. Decisión en [ADR-0030](../adr/0030-web-estatica-con-motor-en-el-navegador.md); fase [27](../fases/fase-27.md).
 
+## Dónde está
+
+- **https://pokecolleja.com** (y `www.pokecolleja.com`): dominios propios del proyecto de Cloudflare Pages `colleja`, con el DNS en la misma cuenta de Cloudflare (dos `CNAME` a `colleja.pages.dev`, con proxy).
+- **https://colleja.pages.dev**: la dirección de Pages; cada despliegue tiene además la suya (`https://<id>.colleja.pages.dev`), útil para comparar.
+- Lo publica el job `deploy` de la CI (ver abajo) con el token «pokecolleja GitHub deploy (Pages)» (solo *Cloudflare Pages: Edit* en esa cuenta). Si caduca o se revoca, crea otro igual y cambia el secreto `CLOUDFLARE_API_TOKEN`.
+
 ## Los dos modos
 
 | | Local (`npm run dev`, `npm start`) | Web pública (`npm run build:static`) |

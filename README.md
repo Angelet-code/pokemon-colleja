@@ -92,7 +92,7 @@ npm run build:static
 npm run preview:static
 ```
 
-Compila la web **sin servidor** (`apps/web/dist/static/`): el motor, el bot y la API se ejecutan en el navegador de cada visitante y lo guardado se queda en su navegador. `preview:static` la sirve en **http://127.0.0.1:4173**. La CI la publica en Cloudflare Pages en cada push a `main` (si están los secretos de Cloudflare). La **copia de seguridad** de la cabecera descarga y restaura todo lo guardado, también para pasar tus equipos de `storage/` a la web pública ([guía de despliegue](docs/guias/despliegue.md)).
+Compila la web **sin servidor** (`apps/web/dist/static/`): el motor, el bot y la API se ejecutan en el navegador de cada visitante y lo guardado se queda en su navegador. `preview:static` la sirve en **http://127.0.0.1:4173**. Está publicada en **https://pokecolleja.com**: la CI la despliega en Cloudflare Pages en cada push a `main`. La **copia de seguridad** de la cabecera descarga y restaura todo lo guardado, también para pasar tus equipos de `storage/` a la web pública ([guía de despliegue](docs/guias/despliegue.md)).
 
 ```bash
 npm run data:sprites
