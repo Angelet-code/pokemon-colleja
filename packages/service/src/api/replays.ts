@@ -1,6 +1,6 @@
 /**
- * Saved replays. They are created from a finished battle (`battle:save-replay` on the
- * WebSocket), never by REST: the server is the only source of a replay.
+ * Saved replays. They are created from a finished battle (`battle:save-replay`), never by
+ * REST: the battle room is the only source of a replay.
  *
  *   GET    /api/replays          summaries, most recent first
  *   GET    /api/replays/:id      the full replay (omniscient: the battle is over)
@@ -8,47 +8,43 @@
  *   DELETE /api/replays/:id      204
  */
 import {
-  API_PREFIX,
   type ListReplaysResponse,
   RenameReplayRequestSchema,
   type ReplaySummary,
 } from '@colleja/protocol';
-import type { FastifyInstance } from 'fastify';
-import type { ReplayRepository, StoredReplay } from '../replays/replay-repository';
-import { IdParamsSchema, notFound, parseBody } from './parse-body';
+import type { ReplayRepository, StoredReplay } from '../storage/records';
+import { type ApiRouter, IdParamsSchema, noContent, notFound, ok, parse } from './router';
 
-const REPLAYS = `${API_PREFIX}/replays`;
 const NOT_FOUND = 'Ese replay no existe.';
 
-export function registerReplayRoutes(app: FastifyInstance, replays: ReplayRepository): void {
-  app.get(REPLAYS, async (): Promise<ListReplaysResponse> => {
+export function addReplayRoutes(router: ApiRouter, replays: ReplayRepository): void {
+  router.add('GET', '/replays', async () => {
     const stored = await replays.list();
-    return { replays: stored.map(toSummary) };
+    return ok({ replays: stored.map(toSummary) } satisfies ListReplaysResponse);
   });
 
-  app.get(`${REPLAYS}/:id`, async (request, reply) => {
-    const params = parseBody(IdParamsSchema, request.params, reply);
-    if (!params) return reply;
-    const stored = await replays.get(params.id);
-    return stored ? stored : notFound(reply, NOT_FOUND);
+  router.add('GET', '/replays/:id', async ({ params }) => {
+    const { id } = parse(IdParamsSchema, params);
+    const stored = await replays.get(id);
+    if (!stored) throw notFound(NOT_FOUND);
+    return ok(stored);
   });
 
-  app.patch(`${REPLAYS}/:id`, async (request, reply) => {
-    const params = parseBody(IdParamsSchema, request.params, reply);
-    if (!params) return reply;
-    const body = parseBody(RenameReplayRequestSchema, request.body, reply);
-    if (!body) return reply;
-    const stored = await replays.get(params.id);
-    if (!stored) return notFound(reply, NOT_FOUND);
+  router.add('PATCH', '/replays/:id', async ({ params, body }) => {
+    const { id } = parse(IdParamsSchema, params);
+    const request = parse(RenameReplayRequestSchema, body);
+    const stored = await replays.get(id);
+    if (!stored) throw notFound(NOT_FOUND);
     const { id: _, ...content } = stored.replay;
-    const renamed = await replays.update(params.id, { ...content, name: body.name });
-    return renamed ?? notFound(reply, NOT_FOUND);
+    const renamed = await replays.update(id, { ...content, name: request.name });
+    if (!renamed) throw notFound(NOT_FOUND);
+    return ok(renamed);
   });
 
-  app.delete(`${REPLAYS}/:id`, async (request, reply) => {
-    const params = parseBody(IdParamsSchema, request.params, reply);
-    if (!params) return reply;
-    return (await replays.delete(params.id)) ? reply.code(204).send() : notFound(reply, NOT_FOUND);
+  router.add('DELETE', '/replays/:id', async ({ params }) => {
+    const { id } = parse(IdParamsSchema, params);
+    if (!(await replays.delete(id))) throw notFound(NOT_FOUND);
+    return noContent();
   });
 }
 

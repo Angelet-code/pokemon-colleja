@@ -1,14 +1,20 @@
 /**
- * The local server: REST API, battle WebSocket, sprites and (in production) the web app.
+ * The local server: REST API and battles of `@colleja/service` (ADR-0030), the bench and
+ * «Actualizar meta» (Node only), sprites and (in production) the web app.
  * `buildServer` does not listen, so tests use `inject` / `injectWS`.
  */
 import { existsSync } from 'node:fs';
 import { FileMetagameStore } from '@colleja/metagame';
 import { API_PREFIX } from '@colleja/protocol';
+import {
+  BattleManager,
+  type BattleManagerOptions,
+  createApi,
+  MetagameCatalog,
+} from '@colleja/service';
 import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
-import { BattleManager, type BattleManagerOptions } from './battles/battle-manager';
 import { BenchManager, type BenchManagerOptions } from './bench/bench-manager';
 import { FileBenchRepository } from './bench/bench-repository';
 import { FileCollectionRepository } from './collection/collection-repository';
@@ -77,16 +83,17 @@ export async function buildServer(options: ServerOptions = {}): Promise<FastifyI
     }),
     metagame: new FileMetagameStore(options.metagameDir ?? METAGAME_DIR),
   };
-  const battles = new BattleManager(repositories, options);
+  const battles = new BattleManager(repositories, repositories.metagame, options);
   const bench = new BenchManager(repositories, options);
   const metagame = new MetagameManager(repositories.metagame, options);
+  const catalog = new MetagameCatalog(repositories.metagame, () => metagame.update);
 
   await app.register(fastifyWebsocket);
-  registerApi(app, repositories);
+  registerApi(app, createApi(repositories, catalog));
   registerBattleSocket(app, battles);
   registerBenchRoutes(app, bench, repositories.bench);
   registerBenchSocket(app, bench);
-  registerMetagameRoutes(app, metagame, repositories.opponents);
+  registerMetagameRoutes(app, metagame);
 
   const spritesDir = options.spritesDir === undefined ? SPRITES_DIR : options.spritesDir;
   if (spritesDir && existsSync(spritesDir)) {

@@ -1,14 +1,19 @@
-/** Creates, finds and cleans up the battles of the server (in memory). */
-import { randomBytes, randomUUID } from 'node:crypto';
+/** Creates, finds and cleans up the battles in play (in memory). */
 import { botLevelInfo, createBot } from '@colleja/bot';
 import type { PokemonSet } from '@colleja/core';
 import { BattleSession, TeamValidationError } from '@colleja/engine';
 import type { StartBattleMessage } from '@colleja/protocol';
 import { generateTeam } from '@colleja/teamgen';
-import { DEFAULT_IDLE_TIMEOUT_MS, DEFAULT_PLAYER_NAME } from '../config';
-import type { Repositories } from '../storage/repositories';
-import { readTeam, TeamProblemsError, teamProblems } from '../teams/team-problems';
+import { randomId, randomSeed } from '../ids';
+import type { MetagameSource } from '../metagame';
+import type { SavedStorage } from '../storage/records';
+import { readTeam, TeamProblemsError, teamProblems } from '../teams';
 import { BattleRoom } from './battle-room';
+
+/** A battle without a connected player for this long is discarded. */
+export const DEFAULT_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+/** Name of the human player when the client does not send one. */
+export const DEFAULT_PLAYER_NAME = 'Jugador';
 
 export interface BattleManagerOptions {
   /** Battles without a connected player for this long are discarded. */
@@ -20,7 +25,8 @@ export class BattleManager {
   private readonly idleTimeoutMs: number;
 
   constructor(
-    private readonly storage: Repositories,
+    private readonly storage: SavedStorage,
+    private readonly metagame: MetagameSource,
     options: BattleManagerOptions = {},
   ) {
     this.idleTimeoutMs = options.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS;
@@ -36,7 +42,7 @@ export class BattleManager {
    */
   async create(message: StartBattleMessage): Promise<BattleRoom> {
     const { mode, botLevel } = message;
-    const seed = message.seed ?? randomBytes(4).toString('hex');
+    const seed = message.seed ?? randomSeed();
 
     const player = await this.playerTeam(message);
     const rival = await this.rivalTeam(message, seed);
@@ -60,11 +66,11 @@ export class BattleManager {
       throw error;
     }
 
-    const metagame = this.storage.metagame.active();
+    const metagame = this.metagame.active();
     const setPriors = metagame?.sets?.[mode];
     const room = new BattleRoom(
       {
-        id: randomUUID(),
+        id: randomId(),
         seed,
         botLevel,
         opponentKind: message.opponent.kind,
@@ -153,7 +159,7 @@ export class BattleManager {
       return stored.opponent.members;
     }
     if (opponent.kind === 'metagame') {
-      const team = this.storage.metagame
+      const team = this.metagame
         .get(opponent.snapshotId)
         ?.teams.find((entry) => entry.id === opponent.teamId);
       if (!team) {

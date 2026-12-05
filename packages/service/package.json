@@ -1,0 +1,22 @@
+{
+  "name": "@colleja/service",
+  "version": "0.0.0",
+  "private": true,
+  "description": "La lógica de la app sin servidor ni navegador: la API (equipos, rivales, replays, calculadora, PC de Bill y meta) y los combates contra el bot. La usan el servidor local y el worker de la web estática (ADR-0030).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@colleja/bot": "*",
+    "@colleja/core": "*",
+    "@colleja/data": "*",
+    "@colleja/engine": "*",
+    "@colleja/protocol": "*",
+    "@colleja/teamgen": "*",
+    "zod": "^4.6.5"
+  }
+}

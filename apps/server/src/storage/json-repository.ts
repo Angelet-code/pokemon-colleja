@@ -12,37 +12,12 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { SavedIdSchema } from '@colleja/protocol';
+import type { RecordFormat, Repository, Stored } from '@colleja/service';
 import { z } from 'zod';
 
-/** A saved item under its key (`{ team, updatedAt }`), plus the date of the last save. */
-export type Stored<K extends string, T> = { [P in K]: T } & {
-  /** ISO date of the last save. */
-  updatedAt: string;
-};
-
-export interface Repository<K extends string, T extends { id: string }, C> {
-  /** Every saved item, most recently updated first. */
-  list(): Promise<Stored<K, T>[]>;
-  get(id: string): Promise<Stored<K, T> | null>;
-  /** Creates an item with a new id. */
-  create(content: C): Promise<Stored<K, T>>;
-  /** Replaces an item; `null` if it does not exist. */
-  update(id: string, content: C): Promise<Stored<K, T> | null>;
-  /** `false` if it did not exist. */
-  delete(id: string): Promise<boolean>;
-}
-
-/** What is stored and how its files look. */
-export interface JsonFileFormat<K extends string, T> {
-  /** Property of the file that holds the item. */
-  key: K;
-  /** Checked on every read and before every write. */
-  schema: z.ZodType<T>;
-  /** File format version. When it changes, keep reading the previous one. */
-  version: number;
-  /** Convenience text copy saved next to the item (e.g. its Showdown export). */
-  toExport?: (item: T) => string;
-}
+/** How the items of a folder look on disk (the record format of `@colleja/service`). */
+export type JsonFileFormat<K extends string, T> = RecordFormat<K, T>;
+export type { Repository, Stored };
 
 export interface JsonRepositoryOptions {
   /** Called for files that cannot be read (they are skipped). */

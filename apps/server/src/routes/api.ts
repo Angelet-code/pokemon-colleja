@@ -1,30 +1,25 @@
-/** REST API (`/api/*`): metadata here; teams, opponents, replays, the calculator and the collection in their files. */
-import { BOT_LEVELS, DEFAULT_BOT_LEVEL } from '@colleja/bot';
-import { meta } from '@colleja/data';
-import { API_PREFIX, type MetaResponse } from '@colleja/protocol';
+/**
+ * REST API (`/api/*`): the router of `@colleja/service` behind Fastify (ADR-0030). The routes
+ * that need Node (the bench, updating the metagame) are registered apart and win over this one.
+ */
+import { API_PREFIX } from '@colleja/protocol';
+import type { ApiMethod, ApiRouter } from '@colleja/service';
 import type { FastifyInstance } from 'fastify';
-import type { Repositories } from '../storage/repositories';
-import { registerCalcRoutes } from './calc';
-import { registerCollectionRoutes } from './collection';
-import { registerOpponentRoutes } from './opponents';
-import { registerReplayRoutes } from './replays';
-import { registerTeamRoutes } from './teams';
 
-export function registerApi(app: FastifyInstance, repositories: Repositories): void {
-  app.get(
-    `${API_PREFIX}/meta`,
-    async (): Promise<MetaResponse> => ({
-      regulation: meta.regulation,
-      showdown: { ...meta.showdown },
-      // Typed with the protocol's levels: this stops compiling if the bot levels ever diverge.
-      botLevels: BOT_LEVELS.map(({ level, name, description }) => ({ level, name, description })),
-      defaultBotLevel: DEFAULT_BOT_LEVEL,
-    }),
-  );
+const METHODS: ApiMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
-  registerTeamRoutes(app, repositories.teams);
-  registerOpponentRoutes(app, repositories.opponents);
-  registerReplayRoutes(app, repositories.replays);
-  registerCalcRoutes(app);
-  registerCollectionRoutes(app, repositories.collection);
+export function registerApi(app: FastifyInstance, router: ApiRouter): void {
+  app.route({
+    method: METHODS,
+    url: `${API_PREFIX}/*`,
+    handler: async (request, reply) => {
+      const response = await router.handle({
+        method: request.method as ApiMethod,
+        path: request.url,
+        body: request.body,
+      });
+      reply.code(response.status);
+      return response.body === undefined ? reply.send() : reply.send(response.body);
+    },
+  });
 }

@@ -11,14 +11,8 @@ import {
 } from '@colleja/bot';
 import type { SideId } from '@colleja/core';
 import { getMove, hitRange, type MoveId } from '@colleja/data';
-import {
-  API_PREFIX,
-  type CalcPokemon,
-  CalcRequestSchema,
-  type CalcResponse,
-} from '@colleja/protocol';
-import type { FastifyInstance } from 'fastify';
-import { parseBody } from './parse-body';
+import { type CalcPokemon, CalcRequestSchema, type CalcResponse } from '@colleja/protocol';
+import { ApiFailure, type ApiRouter, ok, parse } from './router';
 
 /** Calculator flags and the field effects (`pseudoWeather`) they stand for. */
 const PSEUDO_WEATHERS = [
@@ -27,12 +21,11 @@ const PSEUDO_WEATHERS = [
   ['wonderRoom', 'wonderroom'],
 ] as const;
 
-export function registerCalcRoutes(app: FastifyInstance): void {
-  app.post(`${API_PREFIX}/calc`, async (request, reply) => {
-    const body = parseBody(CalcRequestSchema, request.body, reply);
-    if (!body) return reply;
+export function addCalcRoutes(router: ApiRouter): void {
+  router.add('POST', '/calc', ({ body: request }) => {
+    const body = parse(CalcRequestSchema, request);
     if (!getMove(body.move)) {
-      return reply.code(400).send({ error: 'Petición no válida.', details: ['move: no existe.'] });
+      throw new ApiFailure(400, { error: 'Petición no válida.', details: ['move: no existe.'] });
     }
     const attacker = combatant(body.attacker, 'p1');
     const defender = combatant(body.defender, 'p2');
@@ -72,7 +65,7 @@ export function registerCalcRoutes(app: FastifyInstance): void {
       accuracy: estimate.accuracy,
       moveType: finalMoveType(attacker, defender, body.move as MoveId, field) ?? '',
     };
-    return response;
+    return ok(response);
   });
 }
 

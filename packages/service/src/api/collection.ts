@@ -9,48 +9,39 @@
  */
 import { getSpecies, type SpeciesId } from '@colleja/data';
 import {
-  API_PREFIX,
-  type ApiError,
   type CollectionContent,
   type CollectionResponse,
   UpdateCollectionRequestSchema,
 } from '@colleja/protocol';
-import type { FastifyInstance } from 'fastify';
-import type { CollectionRepository } from '../collection/collection-repository';
-import { parseBody } from './parse-body';
+import type { CollectionRepository } from '../storage/records';
+import { ApiFailure, type ApiRouter, ok, parse } from './router';
 
-const COLLECTION = `${API_PREFIX}/collection`;
-
-export function registerCollectionRoutes(
-  app: FastifyInstance,
-  collection: CollectionRepository,
-): void {
-  app.get(COLLECTION, async (): Promise<CollectionResponse> => {
+export function addCollectionRoutes(router: ApiRouter, collection: CollectionRepository): void {
+  router.add('GET', '/collection', async () => {
     const stored = await collection.load();
-    return stored
+    const response: CollectionResponse = stored
       ? { collection: { species: stored.collection.species }, updatedAt: stored.updatedAt }
       : { collection: { species: [] }, updatedAt: null };
+    return ok(response);
   });
 
-  app.put(COLLECTION, async (request, reply) => {
-    const body = parseBody(UpdateCollectionRequestSchema, request.body, reply);
-    if (!body) return reply;
+  router.add('PUT', '/collection', async ({ body: request }) => {
+    const body = parse(UpdateCollectionRequestSchema, request);
     const unknown = body.collection.species.filter(
       (species) => getSpecies(species as SpeciesId)?.kind !== 'standard',
     );
     if (unknown.length > 0) {
-      const error: ApiError = {
+      throw new ApiFailure(400, {
         error: 'Hay especies que no existen en Champions.',
         details: unknown,
-      };
-      return reply.code(400).send(error);
+      });
     }
     const stored = await collection.save(sorted(body.collection));
     const response: CollectionResponse = {
       collection: { species: stored.collection.species },
       updatedAt: stored.updatedAt,
     };
-    return response;
+    return ok(response);
   });
 }
 

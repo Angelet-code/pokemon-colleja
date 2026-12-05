@@ -1,6 +1,6 @@
 /**
- * The metagame for the web app: the snapshots stored by `@colleja/metagame` (read only), the
- * update behind «Actualizar meta» (one at a time, in the background: the web polls its state)
+ * The metagame for the web app: the snapshots stored by `@colleja/metagame` (read only, the
+ * API reads them through `@colleja/service`), the update behind «Actualizar meta» (one at a time, in the background: the web polls its state)
  * and the newest month Smogon has published (checked at most once a day).
  */
 
@@ -16,12 +16,9 @@ import {
   DEFAULT_RATING_CUTOFF,
   type LatestMetagameResponse,
   type MetagameSnapshot,
-  type MetagameTeam,
-  type MetagameTeamSummary,
   type MetagameUpdateStatus,
   type UpdateMetagameRequest,
 } from '@colleja/protocol';
-import { teamProblems } from '../teams/team-problems';
 
 export interface MetagameManagerOptions {
   /** Where the replays of the update live (default: the repository's `datasets/`). */
@@ -38,8 +35,6 @@ export class MetagameManager {
   private status: MetagameUpdateStatus = { running: false, step: null, error: null };
   private running: Promise<void> | null = null;
   private latest: { at: number; answer: Omit<LatestMetagameResponse, 'newer'> } | null = null;
-  /** Summaries of the snapshot read last (validating 48 teams on every list is slow). */
-  private summaryCache: { key: string; teams: MetagameTeamSummary[] } | null = null;
 
   constructor(
     readonly store: FileMetagameStore,
@@ -53,39 +48,6 @@ export class MetagameManager {
   /** The active snapshot (newest), or `null`. */
   active(): MetagameSnapshot | null {
     return this.store.active();
-  }
-
-  snapshot(id: string): MetagameSnapshot | null {
-    return this.store.get(id);
-  }
-
-  team(snapshotId: string, teamId: string): MetagameTeam | null {
-    return this.store.get(snapshotId)?.teams.find((team) => team.id === teamId) ?? null;
-  }
-
-  /** The teams of a snapshot as list entries (with their legality, as the saved teams). */
-  teamSummaries(snapshot: MetagameSnapshot): MetagameTeamSummary[] {
-    const key = `${snapshot.id}:${snapshot.createdAt}`;
-    if (this.summaryCache?.key === key) return this.summaryCache.teams;
-    const teams = snapshot.teams.map((team): MetagameTeamSummary => {
-      const problems = teamProblems(team.members, team.mode);
-      return {
-        id: team.id,
-        snapshotId: snapshot.id,
-        name: team.name,
-        mode: team.mode,
-        species: team.members.map((member) => member.species),
-        shiny: team.members.map(() => false),
-        valid: problems.length === 0,
-        problems,
-        updatedAt: snapshot.createdAt,
-        archetype: team.archetype,
-        weight: team.weight,
-        ...(team.example ? { example: team.example } : {}),
-      };
-    });
-    this.summaryCache = { key, teams };
-    return teams;
   }
 
   /** Starts an update in the background. `false` if one is already running. */

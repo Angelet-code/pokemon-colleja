@@ -1,5 +1,5 @@
 /**
- * One battle between the player (p1, through a WebSocket) and the bot (p2).
+ * One battle between the player (p1, through a `BattleConnection`) and the bot (p2).
  *
  * Hidden information (PLAN §3.1): only the p1 perspective of the protocol and p1's own
  * requests ever leave the room. The bot reads its own `AgentContext`, never the omniscient log.
@@ -23,7 +23,7 @@ import {
   type ServerMessageOf,
 } from '@colleja/protocol';
 import type { z } from 'zod';
-import type { ReplayRepository } from '../replays/replay-repository';
+import type { ReplayRepository } from '../storage/records';
 
 /** Where the room sends its messages (the socket of the player, when connected). */
 export type MessageSink = (message: ServerMessage) => void;

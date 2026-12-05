@@ -5,29 +5,17 @@
  *
  * Saved only when the player asks for it. Same storage as teams and opponents.
  */
-import { type ReplayContent, type SavedReplay, SavedReplaySchema } from '@colleja/protocol';
-import {
-  FileJsonRepository,
-  type JsonFileFormat,
-  type JsonRepositoryOptions,
-  type Repository,
-  type Stored,
-} from '../storage/json-repository';
+import type { ReplayContent, SavedReplay } from '@colleja/protocol';
+import { REPLAY_RECORD, type ReplayRepository } from '@colleja/service';
+import { FileJsonRepository, type JsonRepositoryOptions } from '../storage/json-repository';
 
-export type StoredReplay = Stored<'replay', SavedReplay>;
-export type ReplayRepository = Repository<'replay', SavedReplay, ReplayContent>;
-
-const REPLAY_FILE: JsonFileFormat<'replay', SavedReplay> = {
-  key: 'replay',
-  schema: SavedReplaySchema,
-  version: 1,
-};
+export type { ReplayRepository, StoredReplay } from '@colleja/service';
 
 export class FileReplayRepository
   extends FileJsonRepository<'replay', SavedReplay, ReplayContent>
   implements ReplayRepository
 {
   constructor(dir: string, options: JsonRepositoryOptions = {}) {
-    super(dir, REPLAY_FILE, options);
+    super(dir, REPLAY_RECORD, options);
   }
 }

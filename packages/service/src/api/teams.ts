@@ -12,10 +12,8 @@
  *
  * Saved teams may be illegal drafts: every response carries their `problems`.
  */
-import { randomBytes } from 'node:crypto';
 import { DEFAULT_RULESET, formatShowdownTeam } from '@colleja/core';
 import {
-  API_PREFIX,
   CreateTeamRequestSchema,
   ImportTeamRequestSchema,
   type ListTeamsResponse,
@@ -23,88 +21,78 @@ import {
   type RandomTeamResponse,
   TeamContentSchema,
   type TeamResponse,
-  type TeamSummary,
   UpdateTeamRequestSchema,
   ValidateTeamRequestSchema,
   type ValidateTeamResponse,
 } from '@colleja/protocol';
 import { generateTeam } from '@colleja/teamgen';
-import type { FastifyInstance } from 'fastify';
-import { importMembers, summarize } from '../teams/saved-teams';
-import { readTeam, teamProblems } from '../teams/team-problems';
-import type { StoredTeam, TeamRepository } from '../teams/team-repository';
-import { IdParamsSchema, notFound, parseBody } from './parse-body';
+import { randomSeed } from '../ids';
+import type { StoredTeam, TeamRepository } from '../storage/records';
+import { importMembers, readTeam, summarize, teamProblems } from '../teams';
+import { type ApiRouter, created, IdParamsSchema, noContent, notFound, ok, parse } from './router';
 
-const TEAMS = `${API_PREFIX}/teams`;
 const NOT_FOUND = 'Ese equipo no existe.';
 
-export function registerTeamRoutes(app: FastifyInstance, teams: TeamRepository): void {
-  app.post(`${TEAMS}/validate`, async (request, reply) => {
-    const body = parseBody(ValidateTeamRequestSchema, request.body, reply);
-    if (!body) return reply;
-    const { team, problems } = readTeam(body.team, body.mode);
-    return { valid: problems.length === 0, problems, team } satisfies ValidateTeamResponse;
+export function addTeamRoutes(router: ApiRouter, teams: TeamRepository): void {
+  router.add('POST', '/teams/validate', ({ body }) => {
+    const request = parse(ValidateTeamRequestSchema, body);
+    const { team, problems } = readTeam(request.team, request.mode);
+    return ok({ valid: problems.length === 0, problems, team } satisfies ValidateTeamResponse);
   });
 
-  app.post(`${TEAMS}/random`, async (request, reply) => {
-    const body = parseBody(RandomTeamRequestSchema, request.body ?? {}, reply);
-    if (!body) return reply;
-    const seed = body.seed ?? randomBytes(4).toString('hex');
-    const team = generateTeam(body.mode, { seed });
-    return { seed, team, text: formatShowdownTeam(team) } satisfies RandomTeamResponse;
+  router.add('POST', '/teams/random', ({ body }) => {
+    const request = parse(RandomTeamRequestSchema, body ?? {});
+    const seed = request.seed ?? randomSeed();
+    const team = generateTeam(request.mode, { seed });
+    return ok({ seed, team, text: formatShowdownTeam(team) } satisfies RandomTeamResponse);
   });
 
-  app.get(TEAMS, async (): Promise<ListTeamsResponse> => {
+  router.add('GET', '/teams', async () => {
     const stored = await teams.list();
-    return { teams: stored.map(toSummary) };
+    return ok({
+      teams: stored.map(({ team, updatedAt }) => summarize(team, updatedAt)),
+    } satisfies ListTeamsResponse);
   });
 
-  app.post(TEAMS, async (request, reply) => {
-    const body = parseBody(CreateTeamRequestSchema, request.body, reply);
-    if (!body) return reply;
-    return reply.code(201).send(toResponse(await teams.create(body.team)));
+  router.add('POST', '/teams', async ({ body }) => {
+    const request = parse(CreateTeamRequestSchema, body);
+    return created(toResponse(await teams.create(request.team)));
   });
 
-  app.post(`${TEAMS}/import`, async (request, reply) => {
-    const body = parseBody(ImportTeamRequestSchema, request.body, reply);
-    if (!body) return reply;
-    const { members, adjustments } = importMembers(body.text, body.mode);
-    const content = parseBody(
-      TeamContentSchema,
-      { name: body.name, mode: body.mode, ruleset: DEFAULT_RULESET, members },
-      reply,
-    );
-    if (!content) return reply;
-    return reply.code(201).send(toResponse(await teams.create(content), adjustments));
+  router.add('POST', '/teams/import', async ({ body }) => {
+    const request = parse(ImportTeamRequestSchema, body);
+    const { members, adjustments } = importMembers(request.text, request.mode);
+    const content = parse(TeamContentSchema, {
+      name: request.name,
+      mode: request.mode,
+      ruleset: DEFAULT_RULESET,
+      members,
+    });
+    return created(toResponse(await teams.create(content), adjustments));
   });
 
-  app.get(`${TEAMS}/:id`, async (request, reply) => {
-    const params = parseBody(IdParamsSchema, request.params, reply);
-    if (!params) return reply;
-    const stored = await teams.get(params.id);
-    return stored ? toResponse(stored) : notFound(reply, NOT_FOUND);
+  router.add('GET', '/teams/:id', async ({ params }) => {
+    const { id } = parse(IdParamsSchema, params);
+    const stored = await teams.get(id);
+    if (!stored) throw notFound(NOT_FOUND);
+    return ok(toResponse(stored));
   });
 
-  app.put(`${TEAMS}/:id`, async (request, reply) => {
-    const params = parseBody(IdParamsSchema, request.params, reply);
-    if (!params) return reply;
-    const body = parseBody(UpdateTeamRequestSchema, request.body, reply);
-    if (!body) return reply;
-    const stored = await teams.update(params.id, body.team);
-    return stored ? toResponse(stored) : notFound(reply, NOT_FOUND);
+  router.add('PUT', '/teams/:id', async ({ params, body }) => {
+    const { id } = parse(IdParamsSchema, params);
+    const request = parse(UpdateTeamRequestSchema, body);
+    const stored = await teams.update(id, request.team);
+    if (!stored) throw notFound(NOT_FOUND);
+    return ok(toResponse(stored));
   });
 
-  app.delete(`${TEAMS}/:id`, async (request, reply) => {
-    const params = parseBody(IdParamsSchema, request.params, reply);
-    if (!params) return reply;
-    return (await teams.delete(params.id)) ? reply.code(204).send() : notFound(reply, NOT_FOUND);
+  router.add('DELETE', '/teams/:id', async ({ params }) => {
+    const { id } = parse(IdParamsSchema, params);
+    if (!(await teams.delete(id))) throw notFound(NOT_FOUND);
+    return noContent();
   });
 }
 
 function toResponse({ team, updatedAt }: StoredTeam, adjustments: string[] = []): TeamResponse {
   return { team, problems: teamProblems(team.members, team.mode), adjustments, updatedAt };
-}
-
-function toSummary({ team, updatedAt }: StoredTeam): TeamSummary {
-  return summarize(team, updatedAt);
 }

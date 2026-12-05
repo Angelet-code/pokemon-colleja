@@ -8,8 +8,8 @@ import {
 } from '@colleja/core';
 import { BattleSession } from '@colleja/engine';
 import type { ServerMessage } from '@colleja/protocol';
+import { BattleRoom } from '@colleja/service';
 import { describe, expect, it } from 'vitest';
-import { BattleRoom } from '../src/battles/battle-room';
 import { FileReplayRepository } from '../src/replays/replay-repository';
 import { fixtureText, tempReplaysDir } from './helpers';
 

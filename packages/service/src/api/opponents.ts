@@ -12,7 +12,6 @@
  */
 import { DEFAULT_RULESET } from '@colleja/core';
 import {
-  API_PREFIX,
   CreateOpponentRequestSchema,
   ImportOpponentRequestSchema,
   type ListOpponentsResponse,
@@ -21,72 +20,59 @@ import {
   type OpponentSummary,
   UpdateOpponentRequestSchema,
 } from '@colleja/protocol';
-import type { FastifyInstance } from 'fastify';
-import type { OpponentRepository, StoredOpponent } from '../opponents/opponent-repository';
-import { importMembers, summarize } from '../teams/saved-teams';
-import { teamProblems } from '../teams/team-problems';
-import { IdParamsSchema, notFound, parseBody } from './parse-body';
+import type { OpponentRepository, StoredOpponent } from '../storage/records';
+import { importMembers, summarize, teamProblems } from '../teams';
+import { type ApiRouter, created, IdParamsSchema, noContent, notFound, ok, parse } from './router';
 
-const OPPONENTS = `${API_PREFIX}/opponents`;
 const NOT_FOUND = 'Ese rival no existe.';
 
-export function registerOpponentRoutes(app: FastifyInstance, opponents: OpponentRepository): void {
-  app.get(OPPONENTS, async (): Promise<ListOpponentsResponse> => {
+export function addOpponentRoutes(router: ApiRouter, opponents: OpponentRepository): void {
+  router.add('GET', '/opponents', async () => {
     const stored = await opponents.list();
-    return { opponents: stored.map(toSummary) };
+    return ok({ opponents: stored.map(toSummary) } satisfies ListOpponentsResponse);
   });
 
-  app.post(OPPONENTS, async (request, reply) => {
-    const body = parseBody(CreateOpponentRequestSchema, request.body, reply);
-    if (!body) return reply;
-    return reply.code(201).send(toResponse(await opponents.create(body.opponent)));
+  router.add('POST', '/opponents', async ({ body }) => {
+    const request = parse(CreateOpponentRequestSchema, body);
+    return created(toResponse(await opponents.create(request.opponent)));
   });
 
-  app.post(`${OPPONENTS}/import`, async (request, reply) => {
-    const body = parseBody(ImportOpponentRequestSchema, request.body, reply);
-    if (!body) return reply;
-    const { members, adjustments } = importMembers(body.text, body.mode);
-    const content = parseBody(
-      OpponentContentSchema,
-      {
-        name: body.name,
-        mode: body.mode,
-        ruleset: DEFAULT_RULESET,
-        members,
-        botLevel: body.botLevel,
-      },
-      reply,
-    );
-    if (!content) return reply;
-    return reply.code(201).send(toResponse(await opponents.create(content), adjustments));
+  router.add('POST', '/opponents/import', async ({ body }) => {
+    const request = parse(ImportOpponentRequestSchema, body);
+    const { members, adjustments } = importMembers(request.text, request.mode);
+    const content = parse(OpponentContentSchema, {
+      name: request.name,
+      mode: request.mode,
+      ruleset: DEFAULT_RULESET,
+      members,
+      botLevel: request.botLevel,
+    });
+    return created(toResponse(await opponents.create(content), adjustments));
   });
 
-  app.get(`${OPPONENTS}/:id`, async (request, reply) => {
-    const params = parseBody(IdParamsSchema, request.params, reply);
-    if (!params) return reply;
-    const stored = await opponents.get(params.id);
-    return stored ? toResponse(stored) : notFound(reply, NOT_FOUND);
+  router.add('GET', '/opponents/:id', async ({ params }) => {
+    const { id } = parse(IdParamsSchema, params);
+    const stored = await opponents.get(id);
+    if (!stored) throw notFound(NOT_FOUND);
+    return ok(toResponse(stored));
   });
 
-  app.put(`${OPPONENTS}/:id`, async (request, reply) => {
-    const params = parseBody(IdParamsSchema, request.params, reply);
-    if (!params) return reply;
-    const body = parseBody(UpdateOpponentRequestSchema, request.body, reply);
-    if (!body) return reply;
-    const stored = await opponents.update(params.id, body.opponent);
-    return stored ? toResponse(stored) : notFound(reply, NOT_FOUND);
+  router.add('PUT', '/opponents/:id', async ({ params, body }) => {
+    const { id } = parse(IdParamsSchema, params);
+    const request = parse(UpdateOpponentRequestSchema, body);
+    const stored = await opponents.update(id, request.opponent);
+    if (!stored) throw notFound(NOT_FOUND);
+    return ok(toResponse(stored));
   });
 
-  app.delete(`${OPPONENTS}/:id`, async (request, reply) => {
-    const params = parseBody(IdParamsSchema, request.params, reply);
-    if (!params) return reply;
-    return (await opponents.delete(params.id))
-      ? reply.code(204).send()
-      : notFound(reply, NOT_FOUND);
+  router.add('DELETE', '/opponents/:id', async ({ params }) => {
+    const { id } = parse(IdParamsSchema, params);
+    if (!(await opponents.delete(id))) throw notFound(NOT_FOUND);
+    return noContent();
   });
 }
 
-function toResponse(
+export function opponentResponse(
   { opponent, updatedAt }: StoredOpponent,
   adjustments: string[] = [],
 ): OpponentResponse {
@@ -97,6 +83,8 @@ function toResponse(
     updatedAt,
   };
 }
+
+const toResponse = opponentResponse;
 
 function toSummary({ opponent, updatedAt }: StoredOpponent): OpponentSummary {
   return { ...summarize(opponent, updatedAt), botLevel: opponent.botLevel };

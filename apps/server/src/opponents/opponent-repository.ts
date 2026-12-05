@@ -6,31 +6,17 @@
  *
  * Same storage as the teams (`FileJsonRepository`).
  */
-import { formatShowdownTeam } from '@colleja/core';
-import { type OpponentContent, type SavedOpponent, SavedOpponentSchema } from '@colleja/protocol';
-import {
-  FileJsonRepository,
-  type JsonFileFormat,
-  type JsonRepositoryOptions,
-  type Repository,
-  type Stored,
-} from '../storage/json-repository';
+import type { OpponentContent, SavedOpponent } from '@colleja/protocol';
+import { OPPONENT_RECORD, type OpponentRepository } from '@colleja/service';
+import { FileJsonRepository, type JsonRepositoryOptions } from '../storage/json-repository';
 
-export type StoredOpponent = Stored<'opponent', SavedOpponent>;
-export type OpponentRepository = Repository<'opponent', SavedOpponent, OpponentContent>;
-
-const OPPONENT_FILE: JsonFileFormat<'opponent', SavedOpponent> = {
-  key: 'opponent',
-  schema: SavedOpponentSchema,
-  version: 1,
-  toExport: (opponent) => formatShowdownTeam(opponent.members),
-};
+export type { OpponentRepository, StoredOpponent } from '@colleja/service';
 
 export class FileOpponentRepository
   extends FileJsonRepository<'opponent', SavedOpponent, OpponentContent>
   implements OpponentRepository
 {
   constructor(dir: string, options: JsonRepositoryOptions = {}) {
-    super(dir, OPPONENT_FILE, options);
+    super(dir, OPPONENT_RECORD, options);
   }
 }
