@@ -55,6 +55,27 @@ El job `deploy` de `.github/workflows/ci.yml` publica en Cloudflare Pages en cad
 4. Haz push a `main` (o vuelve a lanzar la CI). Sin los secretos, el job deja un aviso y no despliega nada.
 5. **Dominio propio**: en Cloudflare, *Workers y Pages → tu proyecto → Custom domains → Set up a domain*. Si el dominio está en Cloudflare, el DNS se configura solo; si no, Cloudflare te dice el `CNAME` que hay que añadir en tu registrador.
 
+## Visitas (Cloudflare Web Analytics)
+
+Las visitas se miden con **Cloudflare Web Analytics**: gratis, sin cookies ni datos personales (no hace falta aviso de consentimiento) y solo se ven en el panel de Cloudflare, no en la web. No hay nada en el código: lo activa el panel.
+
+- **Activarlo (una vez)**: *Workers y Pages → `colleja` → Metrics → Web Analytics → Enable*. Cloudflare inyecta su script en las páginas a partir del **siguiente despliegue** (un push a `main` o *Retry deployment* del último).
+- **Verlo**: *Analytics & Logs → Web Analytics → pokecolleja.com* (visitas, páginas vistas, países, de dónde llegan y rendimiento).
+- Solo cuenta la web pública: la local (`npm run dev`, `preview:static`) no pasa por Cloudflare.
+- Los bloqueadores de anuncios suelen frenar el script: las cifras se quedan algo cortas.
+
+## Contador de visitas
+
+El pie de la web pública enseña «N visitas». Es una **Pages Function** (`apps/web/functions/stats/visits.ts`, en `/stats/visits`) que guarda la cifra en **Workers KV**; la web (`src/lib/visits.ts`) cuenta **una visita por navegador y día** (apunta el día en `localStorage`) y no envía ni guarda nada del visitante. `GET` lee la cifra y `POST` suma una. KV no tiene incremento atómico: dos visitas en el mismo instante pueden contar como una (aceptado para un detalle así).
+
+- **Activarlo (una vez)**:
+  1. *Storage & Databases → Workers KV → Create namespace*, por ejemplo `colleja-visits`.
+  2. *Workers y Pages → `colleja` → Settings → Bindings → Add → KV namespace*: nombre de la variable **`VISITS`** y el namespace del paso 1 (en *Production*).
+  3. Vuelve a desplegar (push a `main` o *Retry deployment*).
+- Sin el binding, la función responde 503 y el pie no enseña nada. En la web local (`npm run dev`) el contador no existe, y con `preview:static` tampoco (Vite no ejecuta funciones).
+- **Probarlo en tu PC**: `npm run build:static` y, desde `apps/web`, `npx wrangler@4 pages dev dist/static --kv VISITS` (KV local; la configuración `pages` de `.claude/launch.json` hace lo mismo).
+- El despliegue de la CI se lanza desde `apps/web` para que `wrangler` suba también la carpeta `functions/`.
+
 ## Lo que hay que saber
 
 - **Los datos son del navegador del visitante**: si borra los datos del sitio o cambia de navegador, los pierde. La copia de seguridad (cabecera → «Copia de seguridad») los descarga en un fichero y los restaura (mismos ids y fechas; lo que tenga el mismo id se reemplaza).

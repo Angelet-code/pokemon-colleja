@@ -4,14 +4,20 @@
     {
       "name": "dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 5173,
       "url": "http://127.0.0.1:5173"
     },
     {
       "name": "dev-alt",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "env": {
         "SERVER_PORT": "3002",
         "WEB_PORT": "5174"
@@ -22,9 +28,32 @@
     {
       "name": "static",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "preview:static"],
+      "runtimeArgs": [
+        "run",
+        "preview:static"
+      ],
       "port": 4173,
       "url": "http://127.0.0.1:4173"
+    },
+    {
+      "name": "pages",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "--yes",
+        "wrangler@4",
+        "pages",
+        "dev",
+        "dist/static",
+        "--kv",
+        "VISITS",
+        "--port",
+        "8788",
+        "--ip",
+        "127.0.0.1"
+      ],
+      "cwd": "apps/web",
+      "port": 8788,
+      "url": "http://127.0.0.1:8788"
     }
   ]
 }

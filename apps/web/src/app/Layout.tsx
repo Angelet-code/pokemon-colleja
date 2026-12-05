@@ -1,11 +1,12 @@
 import { meta } from '@colleja/data';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
 import { IconMoon, IconSave, IconSun } from '../components/icons';
 import { IconButton, Segmented } from '../components/ui';
 import { BackupDialog } from '../features/backup/BackupDialog';
 import { HAS_SERVER } from '../lib/backend';
-import { useSettings } from '../stores/settings';
+import { loadVisitCount } from '../lib/visits';
+import { safeStorage, useSettings } from '../stores/settings';
 
 const SECTIONS: { to: string; label: string; end?: boolean }[] = [
   { to: '/', label: 'Combate', end: true },
@@ -83,13 +84,37 @@ export function Layout() {
         <Outlet />
       </main>
       <footer className="border-t border-line">
-        <p className="mx-auto max-w-[1440px] px-4 py-3 text-xs text-faint sm:px-6">
-          Proyecto de fans sin ánimo de lucro, sin relación con Nintendo, Game Freak, Creatures ni
-          The Pokémon Company. Pokémon y sus nombres e imágenes son marcas y © de sus propietarios.
-        </p>
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 py-3 text-xs text-faint sm:px-6">
+          <p>
+            Proyecto de fans sin ánimo de lucro, sin relación con Nintendo, Game Freak, Creatures ni
+            The Pokémon Company. Pokémon y sus nombres e imágenes son marcas y © de sus
+            propietarios.
+          </p>
+          {!HAS_SERVER && <VisitCounter />}
+        </div>
       </footer>
       {backup && <BackupDialog onClose={() => setBackup(false)} />}
     </div>
+  );
+}
+
+/** The public web's visit counter (hidden while it loads or when there is none). */
+function VisitCounter() {
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void loadVisitCount(safeStorage()).then((value) => {
+      if (alive) setCount(value);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (count === null) return null;
+  return (
+    <p className="shrink-0 tabular-nums" title="Una por navegador y día">
+      {count.toLocaleString('es-ES')} {count === 1 ? 'visita' : 'visitas'}
+    </p>
   );
 }
 

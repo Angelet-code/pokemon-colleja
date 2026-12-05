@@ -224,6 +224,7 @@ datasets/   → replays públicos descargados y sus posiciones (npm run ladder:*
 - Los repositorios cumplen la interfaz `Repository` de `service` (`list`, `get`, `create`, `update`, `delete`, `put` con fecha opcional) y validan con los mismos `RecordFormat`. `memoryStorage()` es el de los tests.
 - **El meta de la web estática** es `apps/web/public/data/metagame.json` (versionado): lo escriben `meta:update` y `meta:publish`. El worker lo carga al arrancar.
 - **La copia de seguridad** (`/api/backup`, `BackupSchema` de protocol) lleva equipos, rivales, replays y PC de Bill; restaurar conserva ids y fechas. Si añades una colección guardada, añádela a la copia (y sube `BACKUP_VERSION` si cambia el formato).
+- **Visitas** ([guía](docs/guias/despliegue.md#visitas-cloudflare-web-analytics)): Cloudflare Web Analytics (sin código, se activa en el panel) y el contador del pie, la única Pages Function (`apps/web/functions/`, KV `VISITS`). La CI despliega **desde `apps/web`** para que `wrangler` suba `functions/`. El contador solo existe en la web pública: sin la función, la web lo oculta.
 - **El paquete de Showdown para el navegador** se rehace en `npm run setup` cuando cambian sus fuentes. Si tras actualizar Showdown falla en el navegador (un `require` dinámico nuevo, un mod), mira `scripts/build-browser.ts`; las huellas deben seguir siendo las de Node.
 
 ## Particularidades del servidor y la web

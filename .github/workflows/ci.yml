@@ -112,4 +112,6 @@ jobs:
 
       - name: Upload to Cloudflare Pages
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
-        run: npx --yes wrangler@4 pages deploy apps/web/dist/static --project-name="$PAGES_PROJECT" --branch=main --commit-hash="$GITHUB_SHA" --commit-dirty=true
+        # From apps/web, so that wrangler also uploads its Pages Functions (apps/web/functions/).
+        working-directory: apps/web
+        run: npx --yes wrangler@4 pages deploy dist/static --project-name="$PAGES_PROJECT" --branch=main --commit-hash="$GITHUB_SHA" --commit-dirty=true

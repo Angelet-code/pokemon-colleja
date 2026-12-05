@@ -35,3 +35,6 @@ playwright-report/
 
 # Replays públicos y posiciones (npm run ladder:*) — local, no versionado
 datasets/
+
+# Local state of wrangler (pages dev)
+.wrangler/
