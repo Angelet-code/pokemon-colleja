@@ -1,4 +1,7 @@
-/** REST client of the local server (`/api/*`, proxied by Vite in development). */
+/**
+ * REST client of the app's API (`/api/*`): the local server (proxied by Vite in development)
+ * or, in the static web, the backend worker of the page (ADR-0030).
+ */
 import {
   API_PREFIX,
   type ApiError,
@@ -30,6 +33,9 @@ import {
   type TeamResponse,
   type ValidateTeamResponse,
 } from '@colleja/protocol';
+import type { WorkerApiMethod } from '../backend/messages';
+import { BACKEND } from './backend';
+import { workerRequest } from './worker-client';
 
 export class ApiRequestError extends Error {
   override name = 'ApiRequestError';
@@ -45,6 +51,7 @@ export class ApiRequestError extends Error {
 const NO_SERVER = 'No se puede conectar con el servidor. ¿Está arrancado (npm run dev)?';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  if (BACKEND === 'browser') return inBrowser<T>(path, init);
   let response: Response;
   try {
     response = await fetch(`${API_PREFIX}${path}`, {
@@ -62,6 +69,18 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+}
+
+/** The same request, answered by the backend worker (same statuses and error bodies). */
+async function inBrowser<T>(path: string, init?: RequestInit): Promise<T> {
+  const method = (init?.method ?? 'GET') as WorkerApiMethod;
+  const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+  const response = await workerRequest(method, `${API_PREFIX}${path}`, body);
+  if (response.status >= 400) {
+    const error = response.body as ApiError | undefined;
+    throw new ApiRequestError(error?.error ?? `Error ${response.status}`, error?.details);
+  }
+  return response.body as T;
 }
 
 const json = (method: string, body: unknown): RequestInit => ({

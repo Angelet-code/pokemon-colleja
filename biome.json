@@ -13,7 +13,8 @@
       "!assets",
       "!docs/research/anexos",
       "!packages/data/generated",
-      "!apps/web/dist"
+      "!apps/web/dist",
+      "!apps/web/public/data"
     ]
   },
   "formatter": {

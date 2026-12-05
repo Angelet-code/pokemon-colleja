@@ -1,6 +1,8 @@
 /**
- * WebSocket to the battle endpoint. Validates incoming messages with the protocol schema and
- * reconnects by itself when the connection drops (the caller resumes the battle on `open`).
+ * The battle connection. On the local server, a WebSocket to the battle endpoint that
+ * validates incoming messages with the protocol schema and reconnects by itself when the
+ * connection drops (the caller resumes the battle on `open`). In the static web, a connection
+ * to the page's backend worker (ADR-0030), which never drops.
  */
 import {
   BATTLE_SOCKET_PATH,
@@ -8,6 +10,8 @@ import {
   type ServerMessage,
   ServerMessageSchema,
 } from '@colleja/protocol';
+import { BACKEND } from './backend';
+import { workerBattleConnection } from './worker-client';
 
 export type SocketState = 'connecting' | 'open' | 'reconnecting' | 'closed';
 
@@ -20,7 +24,48 @@ export interface BattleSocketHandlers {
 
 const RETRY_DELAYS_MS = [500, 1000, 2000, 4000, 8000];
 
-export class BattleSocket {
+/** What the battle store needs from a connection. */
+export interface BattleChannel {
+  open(): void;
+  send(message: ClientMessage): void;
+  close(): void;
+}
+
+/** The connection of this build: WebSocket to the server, or the backend worker. */
+export function createBattleChannel(handlers: BattleSocketHandlers): BattleChannel {
+  return BACKEND === 'browser' ? new WorkerBattleChannel(handlers) : new BattleSocket(handlers);
+}
+
+/** Battles played by the page's backend worker. */
+export class WorkerBattleChannel implements BattleChannel {
+  private connection: ReturnType<typeof workerBattleConnection> | null = null;
+
+  constructor(private readonly handlers: BattleSocketHandlers) {}
+
+  open(): void {
+    if (this.connection) return;
+    this.connection = workerBattleConnection((message) => {
+      const parsed = ServerMessageSchema.safeParse(message);
+      if (parsed.success) this.handlers.onMessage(parsed.data);
+      else console.error('Mensaje del worker no válido', parsed.error);
+    });
+    this.handlers.onState('open');
+    this.handlers.onOpen?.(false);
+  }
+
+  send(message: ClientMessage): void {
+    this.open();
+    this.connection?.send(JSON.stringify(message));
+  }
+
+  close(): void {
+    this.connection?.close();
+    this.connection = null;
+    this.handlers.onState('closed');
+  }
+}
+
+export class BattleSocket implements BattleChannel {
   private socket: WebSocket | null = null;
   private queue: string[] = [];
   private attempts = 0;

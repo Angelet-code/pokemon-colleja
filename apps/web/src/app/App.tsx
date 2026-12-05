@@ -12,6 +12,7 @@ import { MetagameSection } from '../features/teams/MetagameSection';
 import { OpponentsPage } from '../features/teams/OpponentsPage';
 import { TeamEditorPage } from '../features/teams/TeamEditorPage';
 import { TeamsPage } from '../features/teams/TeamsPage';
+import { HAS_SERVER } from '../lib/backend';
 import { Layout } from './Layout';
 
 const router = createBrowserRouter([
@@ -28,7 +29,8 @@ const router = createBrowserRouter([
       { path: '/rivales/:id', element: <TeamEditorPage destination={OPPONENT_DESTINATION} /> },
       { path: '/meta', element: <MetagameSection /> },
       { path: '/pc', element: <CollectionPage /> },
-      { path: '/banco', element: <BenchPage /> },
+      // The bench needs the local server (worker threads): not in the static web.
+      ...(HAS_SERVER ? [{ path: '/banco', element: <BenchPage /> }] : []),
       { path: '/calculadora', element: <CalculatorPage /> },
       { path: '/replays', element: <ReplaysPage /> },
       { path: '/replays/:id', element: <ReplayViewerPage /> },

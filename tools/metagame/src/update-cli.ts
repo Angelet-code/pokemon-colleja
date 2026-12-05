@@ -1,5 +1,6 @@
 /**
- * Updates the metagame snapshot (`storage/metagame/<mes>-<corte>.json`): Smogon's usage stats
+ * Updates the metagame snapshot (`storage/metagame/<mes>-<corte>.json`) and publishes it for
+ * the static web (`apps/web/public/data/metagame.json`, ADR-0030): Smogon's usage stats
  * of the newest month (or `--month`) for the sets; the doubles teams are the archetypes most
  * played in tournaments (`TOURNAMENT_TEAMS`), or with `--from-replays` those of replays.
  *
@@ -16,6 +17,7 @@ import {
   updateMetagame,
 } from '@colleja/metagame';
 import { DEFAULT_RATING_CUTOFF, RATING_CUTOFFS } from '@colleja/protocol';
+import { PUBLISHED_METAGAME, publishSnapshot } from './publish';
 
 const USAGE = `Uso: npm run meta:update -- [opciones]
 
@@ -76,6 +78,8 @@ try {
   });
   if (process.stdout.isTTY) process.stdout.write('\n');
   console.log(`\nMeta ${snapshot.id} en ${METAGAME_DIR}`);
+  publishSnapshot(snapshot);
+  console.log(`Publicado para la web estática en ${PUBLISHED_METAGAME}`);
   for (const source of snapshot.sources) {
     const from =
       source.teamsFrom === 'tournaments'

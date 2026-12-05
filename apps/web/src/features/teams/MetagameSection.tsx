@@ -2,6 +2,7 @@
  * The metagame page (`/meta`, out of the menu; linked from the start page and the bench): the teams of the ladder's metagame (read only), each with its
  * share. They can be used as the rival or copied to «Mis rivales» to edit them. «Actualizar
  * meta» builds the newest month in the server (it takes a while: the page follows its state).
+ * The static web has no server: it shows the metagame published with it, without that button.
  */
 import type { GameMode } from '@colleja/data';
 import type {
@@ -16,6 +17,7 @@ import { IconCopy, IconDownload } from '../../components/icons';
 import { PokemonIcon } from '../../components/PokemonIcon';
 import { Button, Chip, Empty, Loading, Notice, PageHeader } from '../../components/ui';
 import { api } from '../../lib/api';
+import { HAS_SERVER } from '../../lib/backend';
 import { useSetup } from '../setup/setup-store';
 import { messageOf } from './components/SavedList';
 import type { EditorLocationState } from './TeamEditorPage';
@@ -77,6 +79,7 @@ export function MetagameSection({ kicker }: { kicker?: ReactNode }) {
 
   useEffect(() => {
     void load();
+    if (!HAS_SERVER) return;
     api
       .latestMetagame()
       .then(setLatest)
@@ -137,10 +140,12 @@ export function MetagameSection({ kicker }: { kicker?: ReactNode }) {
           </>
         }
       >
-        <Button onClick={update} disabled={running || data === null}>
-          <IconDownload size={14} />
-          {running ? 'Actualizando…' : 'Actualizar meta'}
-        </Button>
+        {HAS_SERVER && (
+          <Button onClick={update} disabled={running || data === null}>
+            <IconDownload size={14} />
+            {running ? 'Actualizando…' : 'Actualizar meta'}
+          </Button>
+        )}
       </PageHeader>
 
       {snapshot && (
@@ -172,10 +177,12 @@ export function MetagameSection({ kicker }: { kicker?: ReactNode }) {
       {data && !snapshot && !running && (
         <Empty
           action={
-            <Button variant="primary" onClick={update}>
-              <IconDownload size={14} />
-              Actualizar meta
-            </Button>
+            HAS_SERVER && (
+              <Button variant="primary" onClick={update}>
+                <IconDownload size={14} />
+                Actualizar meta
+              </Button>
+            )
           }
         >
           Aún no hay meta.

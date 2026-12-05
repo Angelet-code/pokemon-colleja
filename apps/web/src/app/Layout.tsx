@@ -2,6 +2,7 @@ import { meta } from '@colleja/data';
 import { Link, NavLink, Outlet } from 'react-router';
 import { IconMoon, IconSun } from '../components/icons';
 import { IconButton, Segmented } from '../components/ui';
+import { HAS_SERVER } from '../lib/backend';
 import { useSettings } from '../stores/settings';
 
 const SECTIONS: { to: string; label: string; end?: boolean }[] = [
@@ -9,7 +10,7 @@ const SECTIONS: { to: string; label: string; end?: boolean }[] = [
   { to: '/equipos', label: 'Equipos' },
   { to: '/rivales', label: 'Rivales' },
   { to: '/pc', label: 'PC de Bill' },
-  { to: '/banco', label: 'Banco' },
+  ...(HAS_SERVER ? [{ to: '/banco', label: 'Banco' }] : []),
   { to: '/calculadora', label: 'Calculadora' },
   { to: '/replays', label: 'Replays' },
 ];

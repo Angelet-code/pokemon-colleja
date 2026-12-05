@@ -24,7 +24,7 @@ import type {
   StartBattleMessage,
 } from '@colleja/protocol';
 import { create } from 'zustand';
-import { BattleSocket, type SocketState } from '../../lib/battle-socket';
+import { type BattleChannel, createBattleChannel, type SocketState } from '../../lib/battle-socket';
 import { downloadJson } from '../../lib/download';
 import { useSettings } from '../../stores/settings';
 import type { Animator } from './animation/player';
@@ -91,7 +91,7 @@ interface BattleState {
 
 let narrator = new Narrator('p1', { namesLocale: useSettings.getState().namesLocale });
 let pendingStart: ((result: StartResult) => void) | null = null;
-let socket: BattleSocket | null = null;
+let socket: BattleChannel | null = null;
 
 interface QueuedUpdate {
   lines: readonly string[];
@@ -125,8 +125,8 @@ function emptyScreen(): BattleScreen {
 }
 
 export const useBattle = create<BattleState>()((set, get) => {
-  function connection(): BattleSocket {
-    socket ??= new BattleSocket({
+  function connection(): BattleChannel {
+    socket ??= createBattleChannel({
       onMessage: handle,
       onState: (socketState) => set({ socketState }),
       onOpen: (reconnected) => {
@@ -137,7 +137,7 @@ export const useBattle = create<BattleState>()((set, get) => {
     return socket;
   }
 
-  function send(message: Parameters<BattleSocket['send']>[0]): void {
+  function send(message: Parameters<BattleChannel['send']>[0]): void {
     set({ busy: true, error: null });
     connection().send(message);
   }
